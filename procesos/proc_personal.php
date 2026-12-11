@@ -24,16 +24,67 @@ if ($accion === 'eliminar') {
         redirigirPersonal('error=datos');
     }
 
+    // El administrador no se puede eliminar a sí mismo
+    if ($id === (int) $_SESSION['personal_id']) {
+        redirigirPersonal('error=propio_borrado');
+    }
+
+    $stmt = $conn->prepare('SELECT id FROM personal WHERE id = :id');
+    $stmt->execute(array(':id' => $id));
+    if (!$stmt->fetch()) {
+        redirigirPersonal('error=no_encontrado');
+    }
+
+    // Ocupaciones activas del usuario: las que todavía no han acabado (en curso o reservas futuras)
+    $stmt = $conn->prepare('SELECT COUNT(*) FROM ocupaciones WHERE personal_id = :id AND data_fi > NOW()');
+    $stmt->execute(array(':id' => $id));
+    $activas = (int) $stmt->fetchColumn();
+
+    // Si tiene ocupaciones activas hay que indicar a qué gamemaster pasan
+    $nuevoGamemaster = null;
+    if ($activas > 0) {
+        $reasignarA = filter_var($_POST['reasignar_a'] ?? null, FILTER_VALIDATE_INT);
+        if (!$reasignarA || $reasignarA === $id) {
+            redirigirPersonal('error=reasignar');
+        }
+        $stmt = $conn->prepare("SELECT id, nom, cognom FROM personal WHERE id = :id AND rol = 'gamemaster'");
+        $stmt->execute(array(':id' => $reasignarA));
+        $nuevoGamemaster = $stmt->fetch();
+        if (!$nuevoGamemaster) {
+            redirigirPersonal('error=reasignar');
+        }
+    }
+
+    // Transacción: o se hacen los dos pasos (reasignar y borrar) o no se hace ninguno
     try {
+        $conn->beginTransaction();
+
+        // 1. Las ocupaciones en curso y las reservas pasan al gamemaster elegido (también su nombre)
+        if ($nuevoGamemaster) {
+            $stmt = $conn->prepare('UPDATE ocupaciones
+                                    SET personal_id = :nuevo_id, personal_nombre = :nuevo_nombre
+                                    WHERE personal_id = :id AND data_fi > NOW()');
+            $stmt->execute(array(
+                ':nuevo_id' => $nuevoGamemaster['id'],
+                ':nuevo_nombre' => trim($nuevoGamemaster['nom'] . ' ' . $nuevoGamemaster['cognom']),
+                ':id' => $id
+            ));
+        }
+
+        // 2. Se borra el usuario. Las ocupaciones finalizadas se quedan en el histórico:
+        //    la base de datos pone su personal_id a NULL (ON DELETE SET NULL) y se conserva personal_nombre.
         $stmt = $conn->prepare('DELETE FROM personal WHERE id = :id');
-        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
-        $stmt->execute();
+        $stmt->execute(array(':id' => $id));
+
+        $conn->commit();
     } catch (PDOException $e) {
+        // Si algo falla se deshace todo lo hecho dentro de la transacción
+        $conn->rollBack();
         error_log('Error al eliminar personal: ' . $e->getMessage());
         redirigirPersonal('error=base_datos');
     }
 
-    redirigirPersonal($stmt->rowCount() > 0 ? 'ok=eliminado' : 'error=no_encontrado');
+    redirigirPersonal('ok=eliminado');
 }
 
 if ($accion !== 'crear' && $accion !== 'actualizar') {
@@ -65,6 +116,16 @@ $username = trim($username);
 // El administrador no se puede quitar a sí mismo el rol de admin, para no quedarse sin acceso
 if (!$esAlta && $id === (int) $_SESSION['personal_id'] && $rol !== 'admin') {
     redirigirPersonal('error=propio_rol');
+}
+
+// Si se quita el rol de gamemaster a alguien con ocupaciones en curso o reservas, nadie podría liberarlas.
+// En ese caso no se permite: hay que esperar a que acaben o eliminarlo reasignándolas.
+if (!$esAlta && $rol !== 'gamemaster') {
+    $stmt = $conn->prepare('SELECT COUNT(*) FROM ocupaciones WHERE personal_id = :id AND data_fi > NOW()');
+    $stmt->execute(array(':id' => $id));
+    if ((int) $stmt->fetchColumn() > 0) {
+        redirigirPersonal('error=rol_activas');
+    }
 }
 
 // 3. Comprobar que el nombre de usuario no lo tenga otra persona.

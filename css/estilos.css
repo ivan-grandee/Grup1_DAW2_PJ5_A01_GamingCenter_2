@@ -500,6 +500,12 @@ body > h2 {
     margin-top: 22px;
 }
 
+/* Marcamos en rojo los campos que la validación en JavaScript detecta como incorrectos. */
+.campo-error {
+    border-color: var(--rojo);
+    background: #fbeceb;
+}
+
 /* Adaptamos el diseño a dispositivos móviles cuando la pantalla tiene un ancho de 700 píxeles o menos.
    Modificamos la distribución de la cabecera y del menú, y permitimos desplazamiento horizontal en las secciones y tablas que tengan contenido demasiado ancho. */
 @media (max-width: 700px) {
