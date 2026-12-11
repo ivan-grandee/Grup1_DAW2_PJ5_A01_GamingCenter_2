@@ -6,17 +6,17 @@ require_once(__DIR__ . '/../config/conexion.php');
 requerirRol(array('gamemaster'));
 $tituloPagina = 'Reservas y ocupaciones';
 
-$sql = 'SELECT o.id, s.nom AS sala, m.nom AS modulo, m.tipus,
+$sql = "SELECT o.id, s.nom AS sala, m.nom AS modulo, m.tipus,
                o.num_jugadors, o.data_inici, o.data_fi, o.personal_nombre,
                CASE
-                   WHEN o.data_inici > NOW() THEN \'Reservado\'
-                   WHEN o.data_fi > NOW() THEN \'Ocupado\'
-                   ELSE \'Finalizado\'
+                   WHEN o.data_inici > NOW() THEN 'Reservado'
+                   WHEN o.data_fi > NOW() THEN 'Ocupado'
+                   ELSE 'Finalizado'
                END AS estado
         FROM ocupaciones o
         INNER JOIN modulos m ON m.id = o.modulo_id
         INNER JOIN salas s ON s.id = m.sala_id
-        ORDER BY o.data_inici DESC';
+        ORDER BY o.data_inici DESC";
 $stmt = $conn->query($sql);
 $reservas = $stmt->fetchAll();
 

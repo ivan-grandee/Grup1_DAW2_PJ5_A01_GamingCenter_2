@@ -29,16 +29,16 @@ $modulos = $stmt->fetchAll();
 
 // El estado se calcula con las fechas. personal_nombre se guarda en la ocupación,
 // así se sigue viendo quién la gestionó aunque el usuario se haya eliminado.
-$sql = 'SELECT o.id, s.nom AS sala_nom, m.nom AS modul_nom, m.tipus,
+$sql = "SELECT o.id, s.nom AS sala_nom, m.nom AS modul_nom, m.tipus,
                o.num_jugadors, o.data_inici, o.data_fi, o.personal_nombre,
                CASE
-                   WHEN o.data_inici > NOW() THEN \'Reservado\'
-                   WHEN o.data_fi > NOW() THEN \'Ocupado\'
-                   ELSE \'Finalizado\'
+                   WHEN o.data_inici > NOW() THEN 'Reservado'
+                   WHEN o.data_fi > NOW() THEN 'Ocupado'
+                   ELSE 'Finalizado'
                END AS estado
         FROM ocupaciones o
         INNER JOIN modulos m ON m.id = o.modulo_id
-        INNER JOIN salas s ON s.id = m.sala_id';
+        INNER JOIN salas s ON s.id = m.sala_id";
 
 $condiciones = array();
 if ($salaId !== '') {

@@ -14,7 +14,6 @@ $mensajes = array(
     'datos' => 'Revisa el nombre y el tipo de sala.',
     'no_encontrada' => 'No se ha encontrado la sala indicada.',
     'con_modulos' => 'No se puede eliminar una sala que todavía tiene módulos asociados.',
-    'sesion' => 'La sesión del formulario ha caducado. Vuelve a intentarlo.',
     'solicitud' => 'La solicitud no es válida.',
     'base_datos' => 'No se han podido guardar los cambios. Comprueba que el nombre no esté repetido e inténtalo de nuevo.'
 );
@@ -43,7 +42,6 @@ $stmt = $conn->query(
      ORDER BY s.id'
 );
 $salas = $stmt->fetchAll();
-$tokenCsrf = obtenerTokenCsrf();
 $esEdicion = $salaEditar !== false && $salaEditar !== null;
 
 ?>
@@ -68,7 +66,6 @@ $esEdicion = $salaEditar !== false && $salaEditar !== null;
     <section class="admin-section">
         <h2><?php echo $esEdicion ? 'Modificar sala' : 'Añadir sala'; ?></h2>
         <form class="admin-form" action="../procesos/proc_sala.php" method="post">
-            <input type="hidden" name="token_csrf" value="<?php echo escapar($tokenCsrf); ?>">
             <input type="hidden" name="accion" value="<?php echo $esEdicion ? 'actualizar' : 'crear'; ?>">
             <?php if ($esEdicion) { ?>
                 <input type="hidden" name="id" value="<?php echo escapar($salaEditar['id']); ?>">
@@ -119,7 +116,6 @@ $esEdicion = $salaEditar !== false && $salaEditar !== null;
                             <td class="actions">
                                 <a class="button-link button-secondary" href="salas.php?editar=<?php echo escapar($sala['id']); ?>">Modificar</a>
                                 <form class="inline-form" action="../procesos/proc_sala.php" method="post" onsubmit="return confirm('¿Eliminar esta sala? Las salas con módulos asociados no se pueden eliminar.');">
-                                    <input type="hidden" name="token_csrf" value="<?php echo escapar($tokenCsrf); ?>">
                                     <input type="hidden" name="accion" value="eliminar">
                                     <input type="hidden" name="id" value="<?php echo escapar($sala['id']); ?>">
                                     <button class="button-danger" type="submit">Eliminar</button>

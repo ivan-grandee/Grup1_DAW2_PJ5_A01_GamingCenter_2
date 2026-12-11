@@ -12,8 +12,14 @@ $mensajes = array(
     'actualizado' => 'Los datos del miembro se han actualizado.',
     'eliminado' => 'El miembro del personal se ha eliminado.',
     'datos' => 'Revisa el nombre, los apellidos y el rol seleccionados.',
+    'nombre' => 'El nombre es obligatorio y no puede tener más de 50 caracteres.',
+    'apellido' => 'Los apellidos no pueden tener más de 50 caracteres.',
+    'username' => 'El usuario debe tener de 3 a 30 caracteres: letras sin tilde, números, punto o guion bajo.',
+    'password' => 'La contraseña debe tener al menos 8 caracteres, con una mayúscula, una minúscula y un número.',
+    'rol' => 'Selecciona un rol válido.',
+    'duplicado' => 'Ya existe un miembro del personal con ese nombre de usuario.',
+    'propio_rol' => 'No puedes quitarte a ti mismo el rol de administrador.',
     'no_encontrado' => 'No se ha encontrado el miembro indicado.',
-    'sesion' => 'La sesión del formulario ha caducado. Vuelve a intentarlo.',
     'solicitud' => 'La solicitud no es válida.',
     'base_datos' => 'No se han podido guardar los cambios. Comprueba los datos e inténtalo de nuevo.'
 );
@@ -36,7 +42,6 @@ if ($editarId && $editarId > 0) {
 
 $stmt = $conn->query('SELECT id, nom, cognom, rol FROM personal ORDER BY id');
 $personal = $stmt->fetchAll();
-$tokenCsrf = obtenerTokenCsrf();
 $esEdicion = $personaEditar !== false && $personaEditar !== null;
 
 ?>
@@ -61,7 +66,6 @@ $esEdicion = $personaEditar !== false && $personaEditar !== null;
     <section class="admin-section">
         <h2><?php echo $esEdicion ? 'Modificar miembro' : 'Añadir personal'; ?></h2>
         <form class="admin-form" action="../procesos/proc_personal.php" method="post">
-            <input type="hidden" name="token_csrf" value="<?php echo escapar($tokenCsrf); ?>">
             <input type="hidden" name="accion" value="<?php echo $esEdicion ? 'actualizar' : 'crear'; ?>">
             <?php if ($esEdicion) { ?>
                 <input type="hidden" name="id" value="<?php echo escapar($personaEditar['id']); ?>">
@@ -116,7 +120,6 @@ $esEdicion = $personaEditar !== false && $personaEditar !== null;
                             <td class="actions">
                                 <a class="button-link button-secondary" href="personal.php?editar=<?php echo escapar($persona['id']); ?>">Modificar</a>
                                 <form class="inline-form" action="../procesos/proc_personal.php" method="post" onsubmit="return confirm('¿Eliminar este miembro del personal?');">
-                                    <input type="hidden" name="token_csrf" value="<?php echo escapar($tokenCsrf); ?>">
                                     <input type="hidden" name="accion" value="eliminar">
                                     <input type="hidden" name="id" value="<?php echo escapar($persona['id']); ?>">
                                     <button class="button-danger" type="submit">Eliminar</button>

@@ -57,13 +57,13 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
             <!-- Módulos de la sala. La capacidad es el número de sitios operativos que tiene asignados -->
             <?php
             $salaId = $sala['id'];
-            $sql = 'SELECT m.id, m.nom, m.tipus, COUNT(sj.id) AS capacitat
+            $sql = "SELECT m.id, m.nom, m.tipus, COUNT(sj.id) AS capacitat
                     FROM modulos m
                     LEFT JOIN modulos_sitios ms ON ms.modulo_id = m.id
-                    LEFT JOIN sitios_juego sj ON sj.id = ms.sitio_id AND sj.estado = \'Operativo\'
+                    LEFT JOIN sitios_juego sj ON sj.id = ms.sitio_id AND sj.estado = 'Operativo'
                     WHERE m.sala_id = :sala_id
                     GROUP BY m.id, m.nom, m.tipus
-                    ORDER BY m.id';
+                    ORDER BY m.id";
             $stmt = $conn->prepare($sql);
             $stmt->bindParam(':sala_id', $salaId, PDO::PARAM_INT);
             $stmt->execute();

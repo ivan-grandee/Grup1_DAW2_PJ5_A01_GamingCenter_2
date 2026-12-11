@@ -20,12 +20,12 @@ if (!is_scalar($moduloId) || filter_var($moduloId, FILTER_VALIDATE_INT) === fals
 }
 
 // La capacidad del módulo es el número de sitios operativos que tiene asignados
-$sql = 'SELECT m.id, COUNT(sj.id) AS capacitat
+$sql = "SELECT m.id, COUNT(sj.id) AS capacitat
         FROM modulos m
         LEFT JOIN modulos_sitios ms ON ms.modulo_id = m.id
-        LEFT JOIN sitios_juego sj ON sj.id = ms.sitio_id AND sj.estado = \'Operativo\'
+        LEFT JOIN sitios_juego sj ON sj.id = ms.sitio_id AND sj.estado = 'Operativo'
         WHERE m.id = :modulo_id
-        GROUP BY m.id';
+        GROUP BY m.id";
 $stmt = $conn->prepare($sql);
 $stmt->bindParam(':modulo_id', $moduloId, PDO::PARAM_INT);
 $stmt->execute();

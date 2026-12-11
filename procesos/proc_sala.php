@@ -15,10 +15,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirigirSalas('error=solicitud');
 }
 
-if (!validarTokenCsrf($_POST['token_csrf'] ?? null)) {
-    redirigirSalas('error=sesion');
-}
-
 $accion = $_POST['accion'] ?? '';
 $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
 

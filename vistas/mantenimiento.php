@@ -21,7 +21,7 @@ $tituloPagina = 'Mantenimiento de sitios de juego';
 
     <section class="admin-section">
         <h2>Sitios de juego</h2>
-        <p>Aquí se podrán marcar los sitios de juego como averiados o reparados (Bloque 6).</p>
+        <p>Aquí se podrán marcar los sitios de juego como averiados o reparados.</p>
     </section>
 </body>
 </html>
