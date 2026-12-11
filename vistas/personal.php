@@ -1,14 +1,12 @@
 <?php
 
 require_once(__DIR__ . '/../includes/proteger.php');
-require_once(__DIR__ . '/../includes/funciones.php');
 require_once(__DIR__ . '/../config/conexion.php');
 
-$roles = array(
-    'personal' => 'personal',
-    'gerente' => 'Gerente',
-    'personal de mantenimiento' => 'Personal de mantenimiento'
-);
+requerirRol(array('admin'));
+$tituloPagina = 'Gestión de personal';
+
+$roles = obtenerRoles();
 $mensajes = array(
     'creado' => 'El miembro del personal se ha añadido.',
     'actualizado' => 'Los datos del miembro se han actualizado.',
@@ -51,17 +49,7 @@ $esEdicion = $personaEditar !== false && $personaEditar !== null;
     <link rel="stylesheet" href="../css/estilos.css">
 </head>
 <body>
-    <header>
-        <h1>Gestión de personal</h1>
-        <p>Sesión: <?php echo escapar($_SESSION['nombre']); ?> (<?php echo escapar($_SESSION['username']); ?>)</p>
-        <nav>
-            <a href="bienvenida.php">Inicio</a>
-            <a href="reservas.php">Reservas</a>
-            <a href="salas.php">Salas</a>
-            <a href="historico.php">Histórico</a>
-            <a href="../procesos/logout.php">Cerrar sesión</a>
-        </nav>
-    </header>
+    <?php require(__DIR__ . '/../includes/menu.php'); ?>
 
     <?php if ($mensaje !== '') { ?>
         <p role="<?php echo escapar($tipoMensaje); ?>"><?php echo escapar($mensaje); ?></p>

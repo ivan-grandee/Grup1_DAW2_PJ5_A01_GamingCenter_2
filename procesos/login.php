@@ -1,6 +1,7 @@
 <?php
 session_start();
 
+require_once(__DIR__ . '/../includes/funciones.php');
 require_once(__DIR__ . '/../validaciones/validar_login.php');
 require_once(__DIR__ . '/../config/conexion.php');
 
@@ -29,13 +30,16 @@ $personal = $stmt->fetch();
 
 if ($personal && password_verify($password, $personal['password'])) {  
 
+    // Nuevo id de sesión al entrar para evitar que se reutilice una sesión anterior
+    session_regenerate_id(true);
     $_SESSION['personal_id'] = $personal['id'];
     $_SESSION['username'] = $personal['username'];
-    $_SESSION['nombre'] = $personal['nom'] . ' ' . $personal['cognom'];
+    $_SESSION['nombre'] = trim($personal['nom'] . ' ' . $personal['cognom']);
     $_SESSION['rol'] = $personal['rol'];
 
-header('Location: ../vistas/bienvenida.php');
-exit();
+    // Cada rol empieza en su propia página
+    header('Location: ../vistas/' . paginaInicioRol($personal['rol']));
+    exit();
 
 }
 

@@ -1,8 +1,9 @@
 <?php
 
 require_once(__DIR__ . '/../includes/proteger.php');
-require_once(__DIR__ . '/../includes/funciones.php');
 require_once(__DIR__ . '/../config/conexion.php');
+
+requerirRol(array('admin'));
 
 function redirigirPersonal($resultado)
 {
@@ -45,7 +46,7 @@ if ($accion !== 'crear' && $accion !== 'actualizar') {
 $nombre = $_POST['nom'] ?? '';
 $apellido = $_POST['cognom'] ?? '';
 $rol = $_POST['rol'] ?? '';
-$rolesPermitidos = array('admin');
+$rolesPermitidos = array_keys(obtenerRoles());
 
 if (
     !is_string($nombre)

@@ -1,15 +1,21 @@
 <?php
 
 require_once(__DIR__ . '/../includes/proteger.php');
-require_once(__DIR__ . '/../includes/funciones.php');
 require_once(__DIR__ . '/../config/conexion.php');
 
+requerirRol(array('gamemaster'));
+$tituloPagina = 'Reservas y ocupaciones';
+
 $sql = 'SELECT o.id, s.nom AS sala, m.nom AS modulo, m.tipus,
-               o.num_jugadors, o.data_inici, o.data_fi, g.username
-        FROM ocupacions o
-        INNER JOIN moduls m ON m.id = o.modul_id
-        INNER JOIN sales s ON s.id = m.sala_id
-        INNER JOIN personals g ON g.id = o.personal_id
+               o.num_jugadors, o.data_inici, o.data_fi, o.personal_nombre,
+               CASE
+                   WHEN o.data_inici > NOW() THEN \'Reservado\'
+                   WHEN o.data_fi > NOW() THEN \'Ocupado\'
+                   ELSE \'Finalizado\'
+               END AS estado
+        FROM ocupaciones o
+        INNER JOIN modulos m ON m.id = o.modulo_id
+        INNER JOIN salas s ON s.id = m.sala_id
         ORDER BY o.data_inici DESC';
 $stmt = $conn->query($sql);
 $reservas = $stmt->fetchAll();
@@ -24,17 +30,7 @@ $reservas = $stmt->fetchAll();
     <link rel="stylesheet" href="../css/estilos.css">
 </head>
 <body>
-    <header>
-        <h1>Reservas y ocupaciones</h1>
-        <p>Sesión: <?php echo escapar($_SESSION['nombre']); ?> (<?php echo escapar($_SESSION['username']); ?>)</p>
-        <nav>
-            <a href="bienvenida.php">Inicio</a>
-            <a href="salas.php">Salas</a>
-            <a href="personal.php">Personal</a>
-            <a href="historico.php">Histórico</a>
-            <a href="../procesos/logout.php">Cerrar sesión</a>
-        </nav>
-    </header>
+    <?php require(__DIR__ . '/../includes/menu.php'); ?>
 
     <section class="admin-section">
         <h2>Actividad del Gaming Center</h2>
@@ -47,7 +43,7 @@ $reservas = $stmt->fetchAll();
                         <th>Módulo</th>
                         <th>Tipo</th>
                         <th>Jugadores</th>
-                        <th>personal</th>
+                        <th>Gamemaster</th>
                         <th>Inicio</th>
                         <th>Fin</th>
                         <th>Estado</th>
@@ -60,10 +56,10 @@ $reservas = $stmt->fetchAll();
                             <td><?php echo escapar($reserva['modulo']); ?></td>
                             <td><?php echo escapar($reserva['tipus']); ?></td>
                             <td><?php echo escapar($reserva['num_jugadors']); ?></td>
-                            <td><?php echo escapar($reserva['username']); ?></td>
+                            <td><?php echo escapar($reserva['personal_nombre']); ?></td>
                             <td><?php echo escapar($reserva['data_inici']); ?></td>
-                            <td><?php echo $reserva['data_fi'] === null ? 'En curso' : escapar($reserva['data_fi']); ?></td>
-                            <td><?php echo $reserva['data_fi'] === null ? 'Ocupada' : 'Finalizada'; ?></td>
+                            <td><?php echo escapar($reserva['data_fi']); ?></td>
+                            <td><?php echo escapar($reserva['estado']); ?></td>
                         </tr>
                     <?php } ?>
                     <?php if (count($reservas) === 0) { ?>

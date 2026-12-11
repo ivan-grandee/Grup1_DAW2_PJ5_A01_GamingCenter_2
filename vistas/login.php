@@ -3,8 +3,8 @@ session_start();
 
 require_once(__DIR__ . '/../includes/funciones.php');
     
-if (isset($_SESSION['personal_id'])) {
-    header('Location: bienvenida.php');
+if (isset($_SESSION['personal_id']) && isset($_SESSION['rol'])) {
+    header('Location: ' . paginaInicioRol($_SESSION['rol']));
     exit();
 }
 

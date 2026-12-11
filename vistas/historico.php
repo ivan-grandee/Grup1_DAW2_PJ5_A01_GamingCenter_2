@@ -1,12 +1,14 @@
 <?php
 
 require_once(__DIR__ . '/../includes/proteger.php');
-require_once(__DIR__ . '/../includes/funciones.php');
 require_once(__DIR__ . '/../validaciones/validar_filtros.php');
 require_once(__DIR__ . '/../config/conexion.php');
 
+requerirRol(array('admin', 'gamemaster', 'gerente'));
+$tituloPagina = 'Histórico de ocupaciones';
+
 $salaId = $_GET['sala_id'] ?? '';
-$modulId = $_GET['modul_id'] ?? '';
+$modulId = $_GET['modulo_id'] ?? '';
 $mensaje = '';
 
 if (!validarIdFiltro($salaId) || !validarIdFiltro($modulId)) {
@@ -15,29 +17,35 @@ if (!validarIdFiltro($salaId) || !validarIdFiltro($modulId)) {
     $modulId = '';
 }
 
-$sql = 'SELECT id, nom FROM sales ORDER BY id';
+$sql = 'SELECT id, nom FROM salas ORDER BY id';
 $stmt = $conn->prepare($sql);
 $stmt->execute();
 $salas = $stmt->fetchAll();
 
-$sql = 'SELECT id, nom FROM moduls ORDER BY id';
+$sql = 'SELECT id, nom FROM modulos ORDER BY id';
 $stmt = $conn->prepare($sql);
 $stmt->execute();
 $modulos = $stmt->fetchAll();
 
+// El estado se calcula con las fechas. personal_nombre se guarda en la ocupación,
+// así se sigue viendo quién la gestionó aunque el usuario se haya eliminado.
 $sql = 'SELECT o.id, s.nom AS sala_nom, m.nom AS modul_nom, m.tipus,
-               o.num_jugadors, o.data_inici, o.data_fi, g.username
-        FROM ocupacions o
-        INNER JOIN moduls m ON m.id = o.modul_id
-        INNER JOIN sales s ON s.id = m.sala_id
-        INNER JOIN personals g ON g.id = o.personal_id';
+               o.num_jugadors, o.data_inici, o.data_fi, o.personal_nombre,
+               CASE
+                   WHEN o.data_inici > NOW() THEN \'Reservado\'
+                   WHEN o.data_fi > NOW() THEN \'Ocupado\'
+                   ELSE \'Finalizado\'
+               END AS estado
+        FROM ocupaciones o
+        INNER JOIN modulos m ON m.id = o.modulo_id
+        INNER JOIN salas s ON s.id = m.sala_id';
 
 $condiciones = array();
 if ($salaId !== '') {
     $condiciones[] = 's.id = :sala_id';
 }
 if ($modulId !== '') {
-    $condiciones[] = 'm.id = :modul_id';
+    $condiciones[] = 'm.id = :modulo_id';
 }
 if (count($condiciones) > 0) {
     $sql .= ' WHERE ' . implode(' AND ', $condiciones);
@@ -49,7 +57,7 @@ if ($salaId !== '') {
     $stmt->bindParam(':sala_id', $salaId, PDO::PARAM_INT);
 }
 if ($modulId !== '') {
-    $stmt->bindParam(':modul_id', $modulId, PDO::PARAM_INT);
+    $stmt->bindParam(':modulo_id', $modulId, PDO::PARAM_INT);
 }
 $stmt->execute();
 $ocupaciones = $stmt->fetchAll();
@@ -64,14 +72,7 @@ $ocupaciones = $stmt->fetchAll();
     <link rel="stylesheet" href="../css/estilos.css">
 </head>
 <body>
-    <header>
-        <h1>Histórico de ocupaciones</h1>
-        <p>Sesión: <?php echo escapar($_SESSION['nombre']); ?> (<?php echo escapar($_SESSION['username']); ?>)</p>
-        <nav>
-            <a href="./bienvenida.php">Inicio</a> |
-            <a href="../procesos/logout.php">Cerrar sesión</a>
-        </nav>
-    </header>
+    <?php require(__DIR__ . '/../includes/menu.php'); ?>
 
     <form action="historico.php" method="GET">
         <label for="sala_id">Sala:</label>
@@ -84,8 +85,8 @@ $ocupaciones = $stmt->fetchAll();
             <?php } ?>
         </select>
 
-        <label for="modul_id">Módulo:</label>
-        <select id="modul_id" name="modul_id">
+        <label for="modulo_id">Módulo:</label>
+        <select id="modulo_id" name="modulo_id">
             <option value="">Todos</option>
             <?php foreach ($modulos as $modulo) { ?>
                 <option value="<?php echo escapar($modulo['id']); ?>" <?php if ((string) $modulId === (string) $modulo['id']) { echo 'selected'; } ?>>
@@ -111,7 +112,7 @@ $ocupaciones = $stmt->fetchAll();
                 <th>Módulo</th>
                 <th>Tipo</th>
                 <th>Jugadores</th>
-                <th>personal</th>
+                <th>Gamemaster</th>
                 <th>Inicio</th>
                 <th>Fin</th>
                 <th>Estado</th>
@@ -124,22 +125,10 @@ $ocupaciones = $stmt->fetchAll();
                     <td><?php echo escapar($ocupacion['modul_nom']); ?></td>
                     <td><?php echo escapar($ocupacion['tipus']); ?></td>
                     <td><?php echo escapar($ocupacion['num_jugadors']); ?></td>
-                    <td><?php echo escapar($ocupacion['username']); ?></td>
+                    <td><?php echo escapar($ocupacion['personal_nombre']); ?></td>
                     <td><?php echo escapar($ocupacion['data_inici']); ?></td>
-                    <td>
-                        <?php if ($ocupacion['data_fi'] === null) { ?>
-                            En curso
-                        <?php } else { ?>
-                            <?php echo escapar($ocupacion['data_fi']); ?>
-                        <?php } ?>
-                    </td>
-                    <td>
-                        <?php if ($ocupacion['data_fi'] === null) { ?>
-                            Ocupado
-                        <?php } else { ?>
-                            Finalizada
-                        <?php } ?>
-                    </td>
+                    <td><?php echo escapar($ocupacion['data_fi']); ?></td>
+                    <td><?php echo escapar($ocupacion['estado']); ?></td>
                 </tr>
             <?php } ?>
 

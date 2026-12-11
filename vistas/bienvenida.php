@@ -1,19 +1,25 @@
 <?php
 
 require_once(__DIR__ . '/../includes/proteger.php');
-require_once(__DIR__ . '/../includes/funciones.php');
 require_once(__DIR__ . '/../config/conexion.php');
-//aqui fem el select de les sales per poder tindreles en la taula 
+
+requerirRol(array('gamemaster', 'gerente'));
+
+// Solo el gamemaster puede ocupar y liberar, el gerente solo consulta
+$puedeGestionar = $_SESSION['rol'] === 'gamemaster';
+$tituloPagina = 'Estado de las salas';
+
+//aqui fem el select de les sales per poder tindreles en la taula
 $sql = 'SELECT id, nom, foto_sala_ruta, tipus FROM salas ORDER BY id';
 $stmt = $conn->prepare($sql);
 $stmt->execute();
 $salas = $stmt->fetchAll();
 
 $mensajes = array(
-    'ocupado' => 'El modulo ya esta ocupado ',
-    'permiso' => 'Este modulo ha sido registrado por otro game master, no se puede editar',
+    'ocupado' => 'El módulo ya está ocupado o reservado en esa franja.',
+    'permiso' => 'Este módulo ha sido registrado por otro gamemaster, no se puede editar.',
     'datos' => 'Revisa el módulo y el número de jugadores.',
-    'modulo' => 'El módulo indicado no existe',
+    'modulo' => 'El módulo indicado no existe.',
     'ocupacion' => 'La ocupación indicada no es válida.'
 );
 $mensaje = '';
@@ -35,17 +41,8 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
     <link rel="stylesheet" href="../css/estilos.css">
 </head>
 <body>
-    <header>
-        <h1>Estado de las salas</h1>
-        <p>Sesión: <?php echo escapar($_SESSION['nombre']); ?> (<?php echo escapar($_SESSION['username']); ?>)</p>
-        <nav>
-            <a href="reservas.php">Reservas</a> |
-            <a href="salas.php">Salas</a> |
-            <a href="personal.php">Personal</a> |
-            <a href="historico.php">Histórico de ocupaciones</a> |
-            <a href="../procesos/logout.php">Cerrar sesión</a>
-        </nav>
-    </header>
+    <?php require(__DIR__ . '/../includes/menu.php'); ?>
+
     <?php if ($mensaje !== '') { ?>
     <p role="status"><?php echo escapar($mensaje); ?></p>
     <?php } ?>
@@ -53,11 +50,20 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
     <?php foreach ($salas as $sala) { ?>
         <section>
             <h2><?php echo escapar($sala['nom']); ?>: <?php echo escapar($sala['tipus']); ?></h2>
+            <?php if ($sala['foto_sala_ruta'] !== null) { ?>
+                <img class="foto-sala" src="../<?php echo escapar($sala['foto_sala_ruta']); ?>" alt="Foto de <?php echo escapar($sala['nom']); ?>">
+            <?php } ?>
 
-            <!-- Aqui trobem el select amb les taules y la seva capacitat-->
+            <!-- Módulos de la sala. La capacidad es el número de sitios operativos que tiene asignados -->
             <?php
             $salaId = $sala['id'];
-            $sql = 'SELECT id, nom, tipus, capacitat FROM moduls WHERE sala_id = :sala_id ORDER BY id';
+            $sql = 'SELECT m.id, m.nom, m.tipus, COUNT(sj.id) AS capacitat
+                    FROM modulos m
+                    LEFT JOIN modulos_sitios ms ON ms.modulo_id = m.id
+                    LEFT JOIN sitios_juego sj ON sj.id = ms.sitio_id AND sj.estado = \'Operativo\'
+                    WHERE m.sala_id = :sala_id
+                    GROUP BY m.id, m.nom, m.tipus
+                    ORDER BY m.id';
             $stmt = $conn->prepare($sql);
             $stmt->bindParam(':sala_id', $salaId, PDO::PARAM_INT);
             $stmt->execute();
@@ -74,32 +80,28 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                         <th>Tipo</th>
                         <th>Capacidad</th>
                         <th>Estado</th>
-                        <th>Acción</th>
+                        <?php if ($puedeGestionar) { ?>
+                            <th>Acción</th>
+                        <?php } ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($modulos as $modulo) { ?>
 
-
-                        <!-- Aqui fem el select per la ocupabilitat de les sales aqui trobem que cada estat de la sala es guarda a $ocuapacions y depres si es true mostre ocupat y si no lliure... -->
+                        <!-- Ocupación actual: la que ha empezado y todavía no ha acabado -->
                         <?php
                         $moduloId = $modulo['id'];
                         $capacidadTotal = $capacidadTotal + $modulo['capacitat'];
-                        $sql = 'SELECT id, num_jugadors, personal_id FROM ocupacions WHERE modul_id = :modul_id AND data_fi IS NULL';
+                        $sql = 'SELECT id, num_jugadors, personal_id, personal_nombre, data_fi
+                                FROM ocupaciones
+                                WHERE modulo_id = :modulo_id AND data_inici <= NOW() AND data_fi > NOW()';
                         $stmt = $conn->prepare($sql);
-                        $stmt->bindParam(':modul_id', $moduloId, PDO::PARAM_INT);
+                        $stmt->bindParam(':modulo_id', $moduloId, PDO::PARAM_INT);
                         $stmt->execute();
                         $ocupacion = $stmt->fetch();
 
-                        //Aquest es el select per saber qui ha ocupat la sala de el gaming center
                         if ($ocupacion) {
-                            $personalId = $ocupacion['personal_id'];
-                            $sql = 'SELECT username FROM personals WHERE id = :personal_id';
                             $modulosOcupados = $modulosOcupados + 1;
-                            $stmt = $conn->prepare($sql);
-                            $stmt->bindParam(':personal_id', $personalId, PDO::PARAM_INT);
-                            $stmt->execute();
-                            $personal = $stmt->fetch();
                         }
                         ?>
 
@@ -110,12 +112,13 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
 
                             <td>
                                 <?php if ($ocupacion) { ?>
-                                    Ocupado por <?php echo escapar($personal['username']); ?> (<?php echo escapar($ocupacion['num_jugadors']); ?> jugadores)
+                                    Ocupado por <?php echo escapar($ocupacion['personal_nombre']); ?> (<?php echo escapar($ocupacion['num_jugadors']); ?> jugadores) hasta <?php echo escapar(date('H:i', strtotime($ocupacion['data_fi']))); ?>
                                 <?php } else { ?>
                                     Libre
                                 <?php } ?>
                             </td>
 
+                            <?php if ($puedeGestionar) { ?>
                             <td>
                                 <?php if ($ocupacion) { ?>
                                     <?php if ((int) $ocupacion['personal_id'] === (int) $_SESSION['personal_id']) { ?>
@@ -128,7 +131,7 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                                     <?php } ?>
                                 <?php } else { ?>
                                     <form class="form-ocupacion" action="../procesos/ocupar.php" method="post" novalidate>
-                                        <input type="hidden" name="modul_id" value="<?php echo escapar($modulo['id']); ?>">
+                                        <input type="hidden" name="modulo_id" value="<?php echo escapar($modulo['id']); ?>">
                                         <label for="jugadores-<?php echo escapar($modulo['id']); ?>">Jugadores:</label>
                                         <input type="number" id="jugadores-<?php echo escapar($modulo['id']); ?>" name="num_jugadores" min="1" max="<?php echo escapar($modulo['capacitat']); ?>" required>
                                         <span class="error-jugadores" role="alert" aria-live="polite"></span>
@@ -136,6 +139,7 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                                     </form>
                                 <?php } ?>
                             </td>
+                            <?php } ?>
                         </tr>
                     <?php } ?>
                 </tbody>
@@ -146,7 +150,7 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                 Módulos ocupados: <?php echo escapar($modulosOcupados); ?> de <?php echo escapar(count($modulos)); ?>.
                 </p>
         </section>
-        
+
     <?php } ?>
 <script src="../js/validar_ocupacion.js" defer></script>
 </body>

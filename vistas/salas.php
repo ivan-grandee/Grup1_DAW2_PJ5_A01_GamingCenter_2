@@ -1,10 +1,12 @@
 <?php
 
 require_once(__DIR__ . '/../includes/proteger.php');
-require_once(__DIR__ . '/../includes/funciones.php');
 require_once(__DIR__ . '/../config/conexion.php');
 
-$tipos = array('PC Standard', 'Simuladors/Consoles', 'VIP');
+requerirRol(array('admin'));
+$tituloPagina = 'Gestión de salas';
+
+$tipos = array('PC Standard', 'Simuladores/Consolas', 'VIP');
 $mensajes = array(
     'creada' => 'La sala se ha añadido.',
     'actualizada' => 'Los datos de la sala se han actualizado.',
@@ -28,15 +30,15 @@ if (isset($_GET['ok']) && is_string($_GET['ok']) && isset($mensajes[$_GET['ok']]
 $salaEditar = null;
 $editarId = filter_var($_GET['editar'] ?? null, FILTER_VALIDATE_INT);
 if ($editarId && $editarId > 0) {
-    $stmt = $conn->prepare('SELECT id, nom, tipus FROM sales WHERE id = :id');
+    $stmt = $conn->prepare('SELECT id, nom, tipus FROM salas WHERE id = :id');
     $stmt->execute(array(':id' => $editarId));
     $salaEditar = $stmt->fetch();
 }
 
 $stmt = $conn->query(
     'SELECT s.id, s.nom, s.tipus, COUNT(m.id) AS modulos
-     FROM sales s
-     LEFT JOIN moduls m ON m.sala_id = s.id
+     FROM salas s
+     LEFT JOIN modulos m ON m.sala_id = s.id
      GROUP BY s.id, s.nom, s.tipus
      ORDER BY s.id'
 );
@@ -54,17 +56,7 @@ $esEdicion = $salaEditar !== false && $salaEditar !== null;
     <link rel="stylesheet" href="../css/estilos.css">
 </head>
 <body>
-    <header>
-        <h1>Gestión de salas</h1>
-        <p>Sesión: <?php echo escapar($_SESSION['nombre']); ?> (<?php echo escapar($_SESSION['username']); ?>)</p>
-        <nav>
-            <a href="bienvenida.php">Inicio</a>
-            <a href="reservas.php">Reservas</a>
-            <a href="personal.php">Personal</a>
-            <a href="historico.php">Histórico</a>
-            <a href="../procesos/logout.php">Cerrar sesión</a>
-        </nav>
-    </header>
+    <?php require(__DIR__ . '/../includes/menu.php'); ?>
 
     <?php if ($mensaje !== '') { ?>
         <p role="<?php echo escapar($tipoMensaje); ?>"><?php echo escapar($mensaje); ?></p>
