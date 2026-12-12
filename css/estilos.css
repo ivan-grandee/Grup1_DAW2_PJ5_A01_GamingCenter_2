@@ -386,7 +386,7 @@ td form {
 }
 
 /* Limitamos el ancho del campo donde se introduce el número de jugadores para que no ocupe más espacio del necesario. */
-.form-ocupacion input {
+.form-ocupacion input[type="number"] {
     width: 62px;
 }
 
@@ -574,4 +574,27 @@ body > h2 {
         display: block;
         overflow-x: auto;
     }
+}
+
+/* Etiqueta de color con el estado de cada módulo en el panel: verde libre, rojo ocupado y amarillo reservado. */
+.estado {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+}
+
+.estado-libre {
+    background: var(--verde);
+}
+
+.estado-ocupado {
+    background: var(--rojo);
+}
+
+.estado-reservado {
+    background: #e0b43c;
+    color: var(--tinta);
 }

@@ -16,11 +16,14 @@ $stmt->execute();
 $salas = $stmt->fetchAll();
 
 $mensajes = array(
-    'ocupado' => 'El módulo ya está ocupado o reservado en esa franja.',
+    'ocupado' => 'El módulo ya está ocupado o reservado en esa franja. Si tiene una reserva, la ocupación tiene que acabar antes de que empiece.',
+    'hora' => 'Indica una hora de fin válida.',
+    'hora_pasada' => 'La hora de fin tiene que ser posterior a la hora actual.',
     'permiso' => 'Este módulo ha sido registrado por otro gamemaster, no se puede editar.',
     'datos' => 'Revisa el módulo y el número de jugadores.',
     'modulo' => 'El módulo indicado no existe.',
-    'ocupacion' => 'La ocupación indicada no es válida.'
+    'ocupacion' => 'La ocupación indicada no es válida.',
+    'finalizada' => 'Esa ocupación ya ha terminado.'
 );
 $mensaje = '';
 if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
@@ -71,6 +74,7 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
 
             $capacidadTotal = 0;
             $modulosOcupados = 0;
+            $modulosReservados = 0;
             ?>
 
             <table border="1" cellpadding="5">
@@ -100,9 +104,34 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                         $stmt->execute();
                         $ocupacion = $stmt->fetch();
 
+                        // Si no está ocupado, buscamos la próxima reserva de hoy (empieza más tarde y todavía es el mismo día)
+                        $reserva = false;
+                        if (!$ocupacion) {
+                            $sql = 'SELECT personal_nombre, num_jugadors, data_inici, data_fi
+                                    FROM ocupaciones
+                                    WHERE modulo_id = :modulo_id AND data_inici > NOW() AND DATE(data_inici) = CURDATE()
+                                    ORDER BY data_inici
+                                    LIMIT 1';
+                            $stmt = $conn->prepare($sql);
+                            $stmt->bindParam(':modulo_id', $moduloId, PDO::PARAM_INT);
+                            $stmt->execute();
+                            $reserva = $stmt->fetch();
+                        }
+
                         if ($ocupacion) {
                             $modulosOcupados = $modulosOcupados + 1;
+                        } elseif ($reserva) {
+                            $modulosReservados = $modulosReservados + 1;
                         }
+
+                        // Hora de fin para ocupar: como máximo las 23:59 o el inicio de la próxima reserva de hoy.
+                        // Por defecto se propone una hora más (sin pasar del máximo).
+                        $finMaximo = strtotime('today 23:59');
+                        if ($reserva) {
+                            $finMaximo = strtotime($reserva['data_inici']);
+                        }
+                        $horaMaxima = date('H:i', $finMaximo);
+                        $horaDefecto = date('H:i', min(time() + 3600, $finMaximo));
                         ?>
 
                         <tr>
@@ -112,9 +141,14 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
 
                             <td>
                                 <?php if ($ocupacion) { ?>
-                                    Ocupado por <?php echo escapar($ocupacion['personal_nombre']); ?> (<?php echo escapar($ocupacion['num_jugadors']); ?> jugadores) hasta <?php echo escapar(date('H:i', strtotime($ocupacion['data_fi']))); ?>
+                                    <span class="estado estado-ocupado">Ocupado</span>
+                                    por <?php echo escapar($ocupacion['personal_nombre']); ?> (<?php echo escapar($ocupacion['num_jugadors']); ?> jugadores) hasta las <?php echo escapar(date('H:i', strtotime($ocupacion['data_fi']))); ?>
+                                <?php } elseif ($reserva) { ?>
+                                    <span class="estado estado-reservado">Reservado</span>
+                                    de <?php echo escapar(date('H:i', strtotime($reserva['data_inici']))); ?> a <?php echo escapar(date('H:i', strtotime($reserva['data_fi']))); ?>
+                                    por <?php echo escapar($reserva['personal_nombre']); ?> (<?php echo escapar($reserva['num_jugadors']); ?> jugadores)
                                 <?php } else { ?>
-                                    Libre
+                                    <span class="estado estado-libre">Libre</span>
                                 <?php } ?>
                             </td>
 
@@ -122,7 +156,9 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                             <td>
                                 <?php if ($ocupacion) { ?>
                                     <?php if ((int) $ocupacion['personal_id'] === (int) $_SESSION['personal_id']) { ?>
-                                        <form action="../procesos/liberar.php" method="post">
+                                        <form class="form-confirmar" action="../procesos/liberar.php" method="post"
+                                              data-titulo="¿Liberar el módulo?" data-boton="Sí, liberar"
+                                              data-confirmar="La ocupación del <?php echo escapar($modulo['nom']); ?> acabará ahora y el módulo quedará libre.">
                                             <input type="hidden" name="ocupacion_id" value="<?php echo escapar($ocupacion['id']); ?>">
                                             <button type="submit">Liberar módulo</button>
                                         </form>
@@ -134,6 +170,8 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                                         <input type="hidden" name="modulo_id" value="<?php echo escapar($modulo['id']); ?>">
                                         <label for="jugadores-<?php echo escapar($modulo['id']); ?>">Jugadores:</label>
                                         <input type="number" id="jugadores-<?php echo escapar($modulo['id']); ?>" name="num_jugadores" min="1" max="<?php echo escapar($modulo['capacitat']); ?>" required>
+                                        <label for="hora-fin-<?php echo escapar($modulo['id']); ?>">Hasta:</label>
+                                        <input type="time" id="hora-fin-<?php echo escapar($modulo['id']); ?>" name="hora_fin" max="<?php echo escapar($horaMaxima); ?>" value="<?php echo escapar($horaDefecto); ?>" required>
                                         <span class="error-jugadores" role="alert" aria-live="polite"></span>
                                         <button type="submit">Ocupar</button>
                                     </form>
@@ -148,10 +186,13 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                     <!-- muestra las salas que quedan libres y los modulos libres  -->
                 Capacidad total: <?php echo escapar($capacidadTotal); ?> puestos/mandos.
                 Módulos ocupados: <?php echo escapar($modulosOcupados); ?> de <?php echo escapar(count($modulos)); ?>.
+                Reservados para hoy: <?php echo escapar($modulosReservados); ?>.
                 </p>
         </section>
 
     <?php } ?>
-<script src="../js/validar_ocupacion.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/confirmaciones.js"></script>
+<script src="../js/validar_ocupacion.js"></script>
 </body>
 </html>

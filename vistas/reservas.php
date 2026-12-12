@@ -6,8 +6,46 @@ require_once(__DIR__ . '/../config/conexion.php');
 requerirRol(array('gamemaster'));
 $tituloPagina = 'Reservas y ocupaciones';
 
+$mensajes = array(
+    'reservado' => 'La reserva se ha guardado. Cuando llegue la hora, el módulo aparecerá como ocupado.',
+    'modulo' => 'Selecciona un módulo válido.',
+    'fecha' => 'Indica una fecha válida.',
+    'hora' => 'Indica una hora de inicio y una hora de fin válidas.',
+    'pasado' => 'No se puede reservar en una fecha u hora que ya ha pasado.',
+    'franja' => 'La hora de fin tiene que ser posterior a la hora de inicio.',
+    'jugadores' => 'El número de jugadores tiene que ser mayor que cero y caber en el módulo.',
+    'ocupado' => 'El módulo ya está ocupado o reservado en esa franja. Elige otra hora u otro módulo.',
+    'cancelado' => 'La reserva se ha cancelado. El módulo queda libre en esa franja.',
+    'liberado' => 'El módulo se ha liberado.',
+    'permiso' => 'Solo puedes cancelar o liberar tus propias reservas y ocupaciones.',
+    'finalizada' => 'Esa ocupación ya ha terminado, no se puede cancelar ni liberar.',
+    'ocupacion' => 'La reserva indicada no es válida.',
+    'solicitud' => 'La solicitud no es válida.'
+);
+$mensaje = '';
+$tipoMensaje = 'status';
+if (isset($_GET['ok']) && is_string($_GET['ok']) && isset($mensajes[$_GET['ok']])) {
+    $mensaje = $mensajes[$_GET['ok']];
+} elseif (isset($_GET['error']) && is_string($_GET['error']) && isset($mensajes[$_GET['error']])) {
+    $mensaje = $mensajes[$_GET['error']];
+    $tipoMensaje = 'alert';
+}
+
+// Módulos para el desplegable, agrupados por sala y con su capacidad (sitios operativos)
+$sql = "SELECT m.id, m.nom, m.tipus, s.nom AS sala_nom, COUNT(sj.id) AS capacitat
+        FROM modulos m
+        INNER JOIN salas s ON s.id = m.sala_id
+        LEFT JOIN modulos_sitios ms ON ms.modulo_id = m.id
+        LEFT JOIN sitios_juego sj ON sj.id = ms.sitio_id AND sj.estado = 'Operativo'
+        GROUP BY m.id, m.nom, m.tipus, s.nom, s.id
+        ORDER BY s.id, m.id";
+$modulosPorSala = array();
+foreach ($conn->query($sql)->fetchAll() as $fila) {
+    $modulosPorSala[$fila['sala_nom']][] = $fila;
+}
+
 $sql = "SELECT o.id, s.nom AS sala, m.nom AS modulo, m.tipus,
-               o.num_jugadors, o.data_inici, o.data_fi, o.personal_nombre,
+               o.num_jugadors, o.data_inici, o.data_fi, o.personal_id, o.personal_nombre,
                CASE
                    WHEN o.data_inici > NOW() THEN 'Reservado'
                    WHEN o.data_fi > NOW() THEN 'Ocupado'
@@ -32,6 +70,48 @@ $reservas = $stmt->fetchAll();
 <body>
     <?php require(__DIR__ . '/../includes/menu.php'); ?>
 
+    <?php if ($mensaje !== '') { ?>
+        <p role="<?php echo escapar($tipoMensaje); ?>"><?php echo escapar($mensaje); ?></p>
+    <?php } ?>
+
+    <section class="admin-section">
+        <h2>Nueva reserva</h2>
+        <form id="form-reserva" class="admin-form" action="../procesos/reservar.php" method="post" novalidate>
+            <div class="form-field">
+                <label for="modulo_id">Módulo</label>
+                <select id="modulo_id" name="modulo_id" required>
+                    <option value="">Selecciona un módulo</option>
+                    <?php foreach ($modulosPorSala as $salaNombre => $modulosSala) { ?>
+                        <optgroup label="<?php echo escapar($salaNombre); ?>">
+                            <?php foreach ($modulosSala as $modulo) { ?>
+                                <option value="<?php echo escapar($modulo['id']); ?>" data-capacidad="<?php echo escapar($modulo['capacitat']); ?>"><?php echo escapar($modulo['nom']); ?> (<?php echo escapar($modulo['tipus']); ?>, <?php echo escapar($modulo['capacitat']); ?> jugadores)</option>
+                            <?php } ?>
+                        </optgroup>
+                    <?php } ?>
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="num_jugadores">Jugadores</label>
+                <input type="number" id="num_jugadores" name="num_jugadores" min="1" required>
+            </div>
+            <div class="form-field">
+                <label for="fecha">Día</label>
+                <input type="date" id="fecha" name="fecha" min="<?php echo escapar(date('Y-m-d')); ?>" required>
+            </div>
+            <div class="form-field">
+                <label for="hora_inicio">Desde</label>
+                <input type="time" id="hora_inicio" name="hora_inicio" required>
+            </div>
+            <div class="form-field">
+                <label for="hora_fin">Hasta</label>
+                <input type="time" id="hora_fin" name="hora_fin" required>
+            </div>
+            <div class="form-actions">
+                <button type="submit">Reservar</button>
+            </div>
+        </form>
+    </section>
+
     <section class="admin-section">
         <h2>Actividad del Gaming Center</h2>
         <p>Consulta las ocupaciones actuales y anteriores, ordenadas de más reciente a más antigua.</p>
@@ -47,6 +127,7 @@ $reservas = $stmt->fetchAll();
                         <th>Inicio</th>
                         <th>Fin</th>
                         <th>Estado</th>
+                        <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -60,14 +141,40 @@ $reservas = $stmt->fetchAll();
                             <td><?php echo escapar($reserva['data_inici']); ?></td>
                             <td><?php echo escapar($reserva['data_fi']); ?></td>
                             <td><?php echo escapar($reserva['estado']); ?></td>
+                            <td>
+                                <!-- Solo el gamemaster que la creó puede cancelar su reserva o liberar su ocupación en curso -->
+                                <?php $esPropia = (int) $reserva['personal_id'] === (int) $_SESSION['personal_id']; ?>
+                                <?php if ($esPropia && $reserva['estado'] === 'Reservado') { ?>
+                                    <form class="inline-form form-confirmar" action="../procesos/liberar.php" method="post"
+                                          data-titulo="¿Cancelar la reserva?" data-boton="Sí, cancelar"
+                                          data-confirmar="Se cancelará la reserva del <?php echo escapar($reserva['modulo']); ?> de la <?php echo escapar($reserva['sala']); ?> (<?php echo escapar(date('d/m H:i', strtotime($reserva['data_inici']))); ?> - <?php echo escapar(date('H:i', strtotime($reserva['data_fi']))); ?>).">
+                                        <input type="hidden" name="ocupacion_id" value="<?php echo escapar($reserva['id']); ?>">
+                                        <input type="hidden" name="volver" value="reservas">
+                                        <button class="button-danger" type="submit">Cancelar</button>
+                                    </form>
+                                <?php } elseif ($esPropia && $reserva['estado'] === 'Ocupado') { ?>
+                                    <form class="inline-form form-confirmar" action="../procesos/liberar.php" method="post"
+                                          data-titulo="¿Liberar el módulo?" data-boton="Sí, liberar"
+                                          data-confirmar="La ocupación del <?php echo escapar($reserva['modulo']); ?> de la <?php echo escapar($reserva['sala']); ?> acabará ahora.">
+                                        <input type="hidden" name="ocupacion_id" value="<?php echo escapar($reserva['id']); ?>">
+                                        <input type="hidden" name="volver" value="reservas">
+                                        <button class="button-danger" type="submit">Liberar</button>
+                                    </form>
+                                <?php } else { ?>
+                                    -
+                                <?php } ?>
+                            </td>
                         </tr>
                     <?php } ?>
                     <?php if (count($reservas) === 0) { ?>
-                        <tr><td colspan="8">Todavía no hay reservas ni ocupaciones registradas.</td></tr>
+                        <tr><td colspan="9">Todavía no hay reservas ni ocupaciones registradas.</td></tr>
                     <?php } ?>
                 </tbody>
             </table>
         </div>
     </section>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/confirmaciones.js"></script>
+<script src="../js/validar_ocupacion.js"></script>
 </body>
 </html>

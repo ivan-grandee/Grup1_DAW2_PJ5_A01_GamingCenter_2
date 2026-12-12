@@ -369,6 +369,9 @@ INSERT INTO ocupaciones (modulo_id, personal_id, personal_nombre, num_jugadors, 
     -- En curso
     (1, 2, 'Esteban', 4, DATE_SUB(NOW(), INTERVAL 30 MINUTE), DATE_ADD(NOW(), INTERVAL 90 MINUTE)),
     (5, 3, 'Carlos', 2, DATE_SUB(NOW(), INTERVAL 15 MINUTE), DATE_ADD(NOW(), INTERVAL 105 MINUTE)),
+    -- Reservas para más tarde hoy (en el panel salen como Reservado)
+    (3, 2, 'Esteban', 2, DATE_ADD(NOW(), INTERVAL 2 HOUR), DATE_ADD(NOW(), INTERVAL 3 HOUR)),
+    (12, 4, 'Laura', 2, DATE_ADD(NOW(), INTERVAL 3 HOUR), DATE_ADD(NOW(), INTERVAL 4 HOUR)),
     -- Reservas futuras (mañana)
     (2, 2, 'Esteban', 2, CURDATE() + INTERVAL 1 DAY + INTERVAL 16 HOUR, CURDATE() + INTERVAL 1 DAY + INTERVAL 18 HOUR),
     (7, 3, 'Carlos', 5, CURDATE() + INTERVAL 1 DAY + INTERVAL 19 HOUR, CURDATE() + INTERVAL 1 DAY + INTERVAL 21 HOUR);

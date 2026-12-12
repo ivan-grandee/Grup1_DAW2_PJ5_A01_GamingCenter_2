@@ -42,11 +42,26 @@ if ($error !== '') {
     exit();
 }
 
-// Por ahora la ocupación inmediata dura 1 hora (en el Bloque 4 se podrá elegir la hora de fin)
-$sql = 'SELECT NOW() AS inicio, DATE_ADD(NOW(), INTERVAL 1 HOUR) AS fin';
-$horas = $conn->query($sql)->fetch();
+// La ocupación empieza ahora y acaba a la hora que elige el gamemaster, siempre el mismo día
+$horaFin = $_POST['hora_fin'] ?? '';
+if (!validarHora($horaFin)) {
+    header('Location: ../vistas/bienvenida.php?error=hora');
+    exit();
+}
 
-// Comprueba que ninguna ocupación o reserva se solape con la franja [inicio, fin)
+$horas = array(
+    'inicio' => date('Y-m-d H:i:s'),
+    'fin' => date('Y-m-d') . ' ' . $horaFin . ':00'
+);
+
+// La hora de fin tiene que ser posterior a la hora actual
+if (strtotime($horas['fin']) <= time()) {
+    header('Location: ../vistas/bienvenida.php?error=hora_pasada');
+    exit();
+}
+
+// Comprueba que ninguna ocupación o reserva se solape con la franja [inicio, fin).
+// Así, si hay una reserva más tarde, la ocupación tiene que acabar antes de que empiece.
 $sql = 'SELECT id FROM ocupaciones
         WHERE modulo_id = :modulo_id
           AND data_inici < :fin
