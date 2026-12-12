@@ -227,3 +227,20 @@ if (objetoFormularioSitio) {
         }
     };
 }
+
+// ---------- Añadir un sitio del inventario a un módulo (gamemaster) ----------
+
+function validarAsignarSitio(evento) {
+    var objetoModulo = this.querySelector('select[name="modulo_id"]');
+
+    if (objetoModulo.value === '') {
+        evento.preventDefault();
+        marcarCampoRecurso(objetoModulo, 'Elige el módulo al que quieres añadir el sitio.');
+        mostrarErroresRecurso(['Elige el módulo al que quieres añadir el sitio.']);
+    }
+}
+
+var objetosFormularioAsignar = document.querySelectorAll('.form-asignar');
+for (var a = 0; a < objetosFormularioAsignar.length; a++) {
+    objetosFormularioAsignar[a].onsubmit = validarAsignarSitio;
+}

@@ -22,12 +22,13 @@ function confirmarEnvio(formulario, titulo, texto, textoBoton, colorBoton) {
 }
 
 // Formularios de eliminar: llevan la clase form-confirmar y el mensaje en data-confirmar.
-// Opcionalmente, data-titulo y data-boton cambian el título y el botón (por ejemplo, para cancelar una reserva).
+// Opcionalmente, data-titulo, data-boton y data-color cambian el título, el botón y su color (rojo por defecto).
 function confirmarEliminar(evento) {
     evento.preventDefault();
     var titulo = this.dataset.titulo || '¿Seguro que quieres eliminarlo?';
     var boton = this.dataset.boton || 'Sí, eliminar';
-    confirmarEnvio(this, titulo, this.dataset.confirmar, boton, '#b5544f');
+    var color = this.dataset.color || '#b5544f';
+    confirmarEnvio(this, titulo, this.dataset.confirmar, boton, color);
 }
 
 var objetosFormularioConfirmar = document.querySelectorAll('.form-confirmar');

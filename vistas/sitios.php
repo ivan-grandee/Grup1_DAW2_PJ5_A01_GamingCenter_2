@@ -3,7 +3,9 @@
 require_once(__DIR__ . '/../includes/proteger.php');
 require_once(__DIR__ . '/../config/conexion.php');
 
-requerirRol(array('admin'));
+// El admin gestiona el inventario entero; el gamemaster solo añade y quita sitios de los módulos
+requerirRol(array('admin', 'gamemaster'));
+$esAdmin = $_SESSION['rol'] === 'admin';
 $tituloPagina = 'Inventario de sitios de juego';
 
 $tipos = obtenerTiposSitio();
@@ -19,6 +21,10 @@ $mensajes = array(
     'duplicado' => 'Ya existe un sitio de juego con ese nombre.',
     'averiado' => 'Este sitio está fuera de servicio: no se puede asignar a un módulo hasta que lo reparen.',
     'capacidad' => 'No se puede sacar del módulo: se quedaría sin sitio para una ocupación en curso o una reserva.',
+    'asignado' => 'El sitio de juego se ha añadido al módulo.',
+    'quitado' => 'El sitio de juego ha vuelto al inventario sin asignar.',
+    'ya_asignado' => 'Ese sitio ya está en un módulo: primero hay que quitarlo.',
+    'sin_asignar' => 'Ese sitio no está en ningún módulo.',
     'no_encontrado' => 'No se ha encontrado el sitio indicado.',
     'solicitud' => 'La solicitud no es válida.',
     'base_datos' => 'No se han podido guardar los cambios. Inténtalo de nuevo.'
@@ -43,7 +49,7 @@ foreach ($filas as $fila) {
 
 $sitioEditar = null;
 $editarId = filter_var($_GET['editar'] ?? null, FILTER_VALIDATE_INT);
-if ($editarId && $editarId > 0) {
+if ($esAdmin && $editarId && $editarId > 0) {
     $stmt = $conn->prepare('SELECT sj.id, sj.nom, sj.tipus, sj.estado, ms.modulo_id
                             FROM sitios_juego sj
                             LEFT JOIN modulos_sitios ms ON ms.sitio_id = sj.id
@@ -118,10 +124,11 @@ $hayFiltros = count($condiciones) > 0;
     <?php if ($mensaje !== '') { ?>
         <p role="<?php echo escapar($tipoMensaje); ?>"><?php echo escapar($mensaje); ?></p>
     <?php } ?>
-    <?php if (isset($_GET['editar']) && !$esEdicion) { ?>
+    <?php if ($esAdmin && isset($_GET['editar']) && !$esEdicion) { ?>
         <p role="alert">No se ha encontrado el sitio que quieres modificar.</p>
     <?php } ?>
 
+    <?php if ($esAdmin) { ?>
     <section class="admin-section">
         <h2><?php echo $esEdicion ? 'Modificar sitio de juego' : 'Añadir sitio de juego'; ?></h2>
         <form id="form-sitio" class="admin-form" action="../procesos/proc_sitio.php" method="post" novalidate>
@@ -166,9 +173,13 @@ $hayFiltros = count($condiciones) > 0;
             <p>Estado actual: <strong><?php echo escapar($sitioEditar['estado']); ?></strong> (lo cambia el personal de mantenimiento).</p>
         <?php } ?>
     </section>
+    <?php } ?>
 
     <section class="admin-section">
         <h2>Inventario</h2>
+        <?php if (!$esAdmin) { ?>
+            <p>Añade a los módulos los sitios libres del inventario o devuelve al inventario los que sobren. Filtra por "Sin asignar" para ver los disponibles.</p>
+        <?php } ?>
 
         <!-- Filtros: method GET para que queden en la URL y se puedan combinar -->
         <form class="admin-form filtros" action="sitios.php" method="get">
@@ -239,13 +250,43 @@ $hayFiltros = count($condiciones) > 0;
                             <td><?php echo $sitio['sala_nom'] !== null ? escapar($sitio['sala_nom']) : '-'; ?></td>
                             <td><?php echo $sitio['modulo_nom'] !== null ? escapar($sitio['modulo_nom']) : 'Sin asignar'; ?></td>
                             <td class="actions">
-                                <a class="button-link button-secondary" href="sitios.php?editar=<?php echo escapar($sitio['id']); ?>">Modificar</a>
-                                <form class="inline-form form-confirmar" action="../procesos/proc_sitio.php" method="post"
-                                      data-confirmar="Se eliminará <?php echo escapar($sitio['nom']); ?> del inventario.">
-                                    <input type="hidden" name="accion" value="eliminar">
-                                    <input type="hidden" name="id" value="<?php echo escapar($sitio['id']); ?>">
-                                    <button class="button-danger" type="submit">Eliminar</button>
-                                </form>
+                                <?php if ($esAdmin) { ?>
+                                    <a class="button-link button-secondary" href="sitios.php?editar=<?php echo escapar($sitio['id']); ?>">Modificar</a>
+                                    <form class="inline-form form-confirmar" action="../procesos/proc_sitio.php" method="post"
+                                          data-confirmar="Se eliminará <?php echo escapar($sitio['nom']); ?> del inventario.">
+                                        <input type="hidden" name="accion" value="eliminar">
+                                        <input type="hidden" name="id" value="<?php echo escapar($sitio['id']); ?>">
+                                        <button class="button-danger" type="submit">Eliminar</button>
+                                    </form>
+                                <?php } elseif ($sitio['modulo_nom'] !== null) { ?>
+                                    <!-- Está en un módulo: el gamemaster lo puede devolver al inventario -->
+                                    <form class="inline-form form-confirmar" action="../procesos/proc_sitio.php" method="post"
+                                          data-titulo="¿Quitar del módulo?" data-boton="Sí, quitar"
+                                          data-confirmar="<?php echo escapar($sitio['nom']); ?> saldrá del <?php echo escapar($sitio['modulo_nom']); ?> de la <?php echo escapar($sitio['sala_nom']); ?> y volverá al inventario sin asignar.">
+                                        <input type="hidden" name="accion" value="quitar">
+                                        <input type="hidden" name="id" value="<?php echo escapar($sitio['id']); ?>">
+                                        <button class="button-danger" type="submit">Quitar del módulo</button>
+                                    </form>
+                                <?php } elseif ($sitio['estado'] === 'Operativo') { ?>
+                                    <!-- Libre y operativo: el gamemaster lo puede añadir a un módulo -->
+                                    <form class="inline-form form-asignar" action="../procesos/proc_sitio.php" method="post" novalidate>
+                                        <input type="hidden" name="accion" value="asignar">
+                                        <input type="hidden" name="id" value="<?php echo escapar($sitio['id']); ?>">
+                                        <select name="modulo_id" aria-label="Módulo para <?php echo escapar($sitio['nom']); ?>" required>
+                                            <option value="">Elige módulo</option>
+                                            <?php foreach ($modulosPorSala as $salaNombre => $modulosSala) { ?>
+                                                <optgroup label="<?php echo escapar($salaNombre); ?>">
+                                                    <?php foreach ($modulosSala as $modulo) { ?>
+                                                        <option value="<?php echo escapar($modulo['id']); ?>"><?php echo escapar($modulo['nom']); ?></option>
+                                                    <?php } ?>
+                                                </optgroup>
+                                            <?php } ?>
+                                        </select>
+                                        <button type="submit">Añadir</button>
+                                    </form>
+                                <?php } else { ?>
+                                    Fuera de servicio
+                                <?php } ?>
                             </td>
                         </tr>
                     <?php } ?>

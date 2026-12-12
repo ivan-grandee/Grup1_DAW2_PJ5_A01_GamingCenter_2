@@ -14,6 +14,7 @@ if ($rolActual === 'admin') {
 } elseif ($rolActual === 'gamemaster') {
     $enlaces['bienvenida.php'] = 'Estado de las salas';
     $enlaces['reservas.php'] = 'Reservas';
+    $enlaces['sitios.php'] = 'Inventario';
     $enlaces['historico.php'] = 'Histórico';
 } elseif ($rolActual === 'gerente') {
     $enlaces['bienvenida.php'] = 'Estado de las salas';

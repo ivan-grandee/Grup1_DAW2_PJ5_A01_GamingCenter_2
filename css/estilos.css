@@ -598,3 +598,8 @@ body > h2 {
     background: #e0b43c;
     color: var(--tinta);
 }
+
+/* Formulario para añadir un sitio a un módulo: el desplegable y el botón en la misma línea con un poco de separación. */
+.form-asignar {
+    gap: 6px;
+}
