@@ -383,6 +383,8 @@ td form {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    /* Ancho mínimo: en el móvil la tabla se desplaza en horizontal en lugar de aplastar el formulario. */
+    min-width: 300px;
 }
 
 /* Limitamos el ancho del campo donde se introduce el número de jugadores para que no ocupe más espacio del necesario. */
@@ -602,4 +604,29 @@ body > h2 {
 /* Formulario para añadir un sitio a un módulo: el desplegable y el botón en la misma línea con un poco de separación. */
 .form-asignar {
     gap: 6px;
+}
+
+/* Estado finalizado en el histórico: gris, porque ya no afecta al estado actual del módulo. */
+.estado-finalizado {
+    background: var(--gris);
+}
+
+/* Paginación del histórico: botones en fila y la página actual destacada en verde. */
+.paginacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+}
+
+.pagina-actual {
+    display: inline-block;
+    min-width: 34px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--verde);
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
 }

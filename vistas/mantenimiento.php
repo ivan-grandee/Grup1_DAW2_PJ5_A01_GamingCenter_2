@@ -10,10 +10,11 @@ $tituloPagina = 'Mantenimiento de sitios de juego';
 $tipos = obtenerTiposSitio();
 $estados = array('Operativo', 'Fuera de servicio');
 $mensajes = array(
-    'averiado' => 'El sitio se ha marcado como averiado y ya no cuenta en la capacidad de su módulo.',
-    'averiado_aviso' => 'El sitio se ha marcado como averiado. Atención: su módulo ya no tiene sitios suficientes para una ocupación o reserva; avisa a un gamemaster para que añada un sitio del inventario.',
-    'reparado' => 'El sitio se ha marcado como reparado y vuelve a estar en producción.',
+    'averiado' => 'El sitio se ha marcado como averiado y se ha retirado de su módulo. No se podrá asignar a ningún módulo hasta que se repare.',
+    'averiado_aviso' => 'El sitio se ha marcado como averiado y se ha retirado de su módulo. Atención: el módulo ya no tiene sitios suficientes para una ocupación o reserva; avisa a un gamemaster para que añada un sitio del inventario.',
+    'reparado' => 'El sitio se ha marcado como reparado y vuelve al inventario sin asignar: un gamemaster lo puede añadir a cualquier módulo que lo necesite.',
     'mismo_estado' => 'El sitio ya estaba en ese estado.',
+    'base_datos' => 'No se han podido guardar los cambios. Inténtalo de nuevo.',
     'datos' => 'La solicitud no es válida.',
     'no_encontrado' => 'No se ha encontrado el sitio indicado.',
     'solicitud' => 'La solicitud no es válida.'
@@ -100,7 +101,7 @@ $hayFiltros = count($condiciones) > 0;
     <section class="admin-section">
         <h2>Sitios de juego</h2>
         <p>
-            Marca como averiado un sitio que no funciona para sacarlo de producción, y como reparado cuando vuelva a funcionar.
+            Marca como averiado un sitio que no funciona para sacarlo de producción (se retira de su módulo), y como reparado cuando vuelva a funcionar (vuelve al inventario libre).
             Ahora mismo hay <strong><?php echo escapar($resumen['Operativo']); ?></strong> sitios operativos
             y <strong><?php echo escapar($resumen['Fuera de servicio']); ?></strong> fuera de servicio.
         </p>
@@ -172,7 +173,7 @@ $hayFiltros = count($condiciones) > 0;
                                 <?php if ($esOperativo) { ?>
                                     <form class="inline-form form-confirmar" action="../procesos/proc_sitio.php" method="post"
                                           data-titulo="¿Marcar como averiado?" data-boton="Sí, está averiado"
-                                          data-confirmar="<?php echo escapar($sitio['nom']); ?> saldrá de producción<?php echo $sitio['modulo_nom'] !== null ? ' y dejará de contar en la capacidad del ' . escapar($sitio['modulo_nom']) . ' de la ' . escapar($sitio['sala_nom']) : ''; ?>.">
+                                          data-confirmar="<?php echo escapar($sitio['nom']); ?> saldrá de producción<?php echo $sitio['modulo_nom'] !== null ? ' y se retirará del ' . escapar($sitio['modulo_nom']) . ' de la ' . escapar($sitio['sala_nom']) : ''; ?>.">
                                         <input type="hidden" name="accion" value="averiar">
                                         <input type="hidden" name="id" value="<?php echo escapar($sitio['id']); ?>">
                                         <button class="button-danger" type="submit">Marcar averiado</button>
@@ -180,7 +181,7 @@ $hayFiltros = count($condiciones) > 0;
                                 <?php } else { ?>
                                     <form class="inline-form form-confirmar" action="../procesos/proc_sitio.php" method="post"
                                           data-titulo="¿Marcar como reparado?" data-boton="Sí, está reparado" data-color="#27785f"
-                                          data-confirmar="<?php echo escapar($sitio['nom']); ?> volverá a estar operativo<?php echo $sitio['modulo_nom'] !== null ? ' en el ' . escapar($sitio['modulo_nom']) . ' de la ' . escapar($sitio['sala_nom']) : ' en el inventario'; ?>.">
+                                          data-confirmar="<?php echo escapar($sitio['nom']); ?> volverá a estar operativo en el inventario sin asignar, listo para añadirlo a cualquier módulo.">
                                         <input type="hidden" name="accion" value="reparar">
                                         <input type="hidden" name="id" value="<?php echo escapar($sitio['id']); ?>">
                                         <button type="submit">Marcar reparado</button>

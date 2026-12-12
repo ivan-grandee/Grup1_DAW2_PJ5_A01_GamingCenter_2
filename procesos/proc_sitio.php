@@ -38,8 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $accion = $_POST['accion'] ?? '';
 $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
 
-// AVERIAR Y REPARAR (mantenimiento): cambian el estado del sitio. El sitio se queda en su módulo,
-// pero la capacidad solo cuenta los operativos: al averiarlo deja de contar y al repararlo vuelve a contar.
+// AVERIAR Y REPARAR (mantenimiento).
+// Averiar: el sitio pasa a "Fuera de servicio" y se desvincula de su módulo (sale de producción).
+// Mientras esté averiado no se puede asignar a ningún módulo (asignar exige que sea Operativo).
+// Reparar: vuelve a "Operativo" y queda en el inventario sin asignar, listo para cualquier módulo que lo necesite.
 if ($accion === 'averiar' || $accion === 'reparar') {
     requerirRol(array('mantenimiento'));
 
@@ -56,14 +58,28 @@ if ($accion === 'averiar' || $accion === 'reparar') {
         redirigirMantenimiento('error=mismo_estado');
     }
 
-    $stmt = $conn->prepare('UPDATE sitios_juego SET estado = :estado WHERE id = :id');
-    $stmt->execute(array(':estado' => $estadoNuevo, ':id' => $id));
-
     if ($accion === 'reparar') {
+        $stmt = $conn->prepare("UPDATE sitios_juego SET estado = 'Operativo' WHERE id = :id");
+        $stmt->execute(array(':id' => $id));
         redirigirMantenimiento('ok=reparado');
     }
 
-    // Una avería no se puede impedir, pero si el módulo se queda corto para una ocupación o reserva, se avisa
+    // Averiar: el cambio de estado y la desvinculación van juntos en una transacción (o se hacen los dos o ninguno)
+    try {
+        $conn->beginTransaction();
+        $stmt = $conn->prepare("UPDATE sitios_juego SET estado = 'Fuera de servicio' WHERE id = :id");
+        $stmt->execute(array(':id' => $id));
+        $stmt = $conn->prepare('DELETE FROM modulos_sitios WHERE sitio_id = :sitio_id');
+        $stmt->execute(array(':sitio_id' => $id));
+        $conn->commit();
+    } catch (PDOException $e) {
+        $conn->rollBack();
+        error_log('Error al averiar sitio: ' . $e->getMessage());
+        redirigirMantenimiento('error=base_datos');
+    }
+
+    // Una avería no se puede impedir: el sitio se retira igualmente. Pero si su módulo se queda corto
+    // para una ocupación en curso o una reserva, se avisa para que un gamemaster añada otro sitio del inventario.
     if ($sitio['modulo_id'] !== null && !moduloPuedePerderSitios($conn, $sitio['modulo_id'], 0)) {
         redirigirMantenimiento('ok=averiado_aviso');
     }

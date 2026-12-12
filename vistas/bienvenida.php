@@ -77,7 +77,9 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
             $modulosReservados = 0;
             ?>
 
-            <table border="1" cellpadding="5">
+            <!-- table-wrap: en pantallas estrechas la tabla se desplaza en horizontal sin salirse de la página -->
+            <div class="table-wrap">
+            <table>
                 <thead>
                     <tr>
                         <th>Módulo</th>
@@ -182,6 +184,7 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                     <?php } ?>
                 </tbody>
             </table>
+            </div>
                 <p>
                     <!-- muestra las salas que quedan libres y los modulos libres  -->
                 Capacidad total: <?php echo escapar($capacidadTotal); ?> puestos/mandos.

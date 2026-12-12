@@ -1,130 +1,150 @@
-#PJ1 Gaming Center
+# PJ5 Gaming Center (ampliación)
 
-**Proyecto:** Desarrollo de una aplicación web para la gestión de un Gaming Center.  
+**Proyecto:** Ampliación de la aplicación web para la gestión de un Gaming Center.  
 **Grupo:** PokeDaw  
-**Curso:** DAW2 
+**Curso:** DAW2  
 **Módulo:** 0616 proyecto intermodular
 
 ---
 
 ## 1. Descripción del proyecto
 
-Este proyecto consiste en desarrollar una aplicación web para gestionar los recursos de un local Gaming Center.
+Este proyecto amplía la aplicación web del Gaming Center desarrollada en el PJ1.
 
-La aplicación permite al personal del establecimiento (gamemasters) consultar las salas y sus módulos, controlar su disponibilidad, registrar ocupaciones y liberaciones, y consultar un histórico de utilización.
-
-El objetivo es disponer de una herramienta que permita gestionar los recursos del local de forma sencilla y eficiente.
+Además de ocupar y liberar módulos, ahora la aplicación tiene **roles de personal**: el administrador gestiona el personal y los recursos (salas con su imagen, módulos y sitios de juego), los gamemasters reservan módulos por franjas y adaptan los módulos con los sitios del inventario, el gerente consulta el estado y el histórico, y el personal de mantenimiento saca de producción los sitios averiados y los vuelve a poner cuando se reparan.
 
 ## 2. Tecnologías utilizadas
 
-- **Frontend:** HTML5, CSS3 y JavaScript.
-- **Backend:** PHP.
+- **Frontend:** HTML5, CSS3 y JavaScript (validaciones en el cliente).
+- **Alertas y confirmaciones:** SweetAlert2 (desde CDN).
+- **Backend:** PHP 8 con sesiones.
 - **Base de datos:** MySQL.
-- **Acceso a datos:** PDO.
+- **Acceso a datos:** PDO con consultas preparadas.
 - **Control de versiones:** Git y GitHub.
 
 ## 3. Funcionalidades de la aplicación
 
-La aplicación dispone de las siguientes funcionalidades:
+### Todos los roles
+- Inicio y cierre de sesión. Cada rol entra en su página y solo ve las opciones de su menú.
+- Las contraseñas se guardan cifradas con `password_hash`.
 
-- Inicio de sesión y cierre de sesión de gamemasters.
-- Visualización de las salas del establecimiento.
-- Gestión del personal y de las salas (alta, consulta, modificación y eliminación).
-- Consulta de las reservas y ocupaciones registradas.
-- Visualización de los módulos de cada sala.
-- Consulta del estado de los módulos (libre u ocupado).
-- Ocupación de módulos según su capacidad.
-- Liberación de módulos por parte del gamemaster responsable.
-- Consulta del histórico de ocupaciones.
-- Filtrado del histórico por sala y módulo.
+### Administrador
+- **CRUD de personal** con rol (administrador, gamemaster, gerente o mantenimiento). Los usuarios se eliminan, no se desactivan.
+  - Si un gamemaster tiene ocupaciones o reservas pendientes, al eliminarlo se reasignan a otro gamemaster.
+  - Las ocupaciones terminadas guardan el nombre de quien las gestionó, así el histórico no se pierde.
+- **CRUD de salas** con imagen. La imagen se sube y se cambia desde el formulario y se guarda con un nombre único generado en el servidor.
+- **CRUD de módulos.** La capacidad de cada módulo se calcula contando sus sitios de juego operativos.
+- **CRUD de sitios de juego** (inventario), con su asignación a un módulo.
+- Todas las modificaciones (UPDATE) y eliminaciones se confirman con SweetAlert.
+- Todos los listados tienen **filtros sumativos**: se pueden combinar varios a la vez.
+
+### Gamemaster
+- Panel con el estado de cada módulo: **Libre**, **Ocupado** o **Reservado** (hoy), con la imagen de cada sala.
+- **Ocupar** un módulo eligiendo la hora de fin, sin pisar la próxima reserva.
+- **Reservar** un módulo para un día y una franja. Se comprueba que no sea una fecha pasada, que los jugadores quepan y que la franja no se solape con otra. Cuando llega la hora, la reserva aparece como ocupación.
+- **Cancelar** sus reservas y **liberar** sus ocupaciones en curso.
+- **Inventario:** añadir sitios libres del inventario a los módulos y quitarlos. Los sitios nunca aparecen de la nada, y no se puede quitar un sitio si el módulo se queda sin capacidad para una ocupación o reserva.
+
+### Gerente
+- Consulta del estado de las salas y del histórico.
+
+### Mantenimiento
+- Marcar sitios de juego como **averiados**: salen de producción, se retiran de su módulo y no se pueden asignar a ninguno hasta que se reparen.
+- Marcar sitios como **reparados**: vuelven al inventario sin asignar y un gamemaster los puede añadir a cualquier módulo.
+
+### Histórico
+- Ocupaciones y reservas con su estado, filtrables por sala, módulo, gamemaster, estado y rango de fechas, con **paginación**.
 
 ## 4. Requisitos e instalación
 
 ### 4.1 Requisitos previos
 
-Para ejecutar el proyecto se necesita:
-
-- PHP.
-- MySQL.
-- Apache o servidor web equivalente.
-- Navegador web actualizado.
+- PHP 8.
+- MySQL 8 o superior.
+- Apache o servidor web equivalente (por ejemplo, WAMP).
+- Navegador web actualizado con conexión a internet (para SweetAlert2).
 
 ### 4.2 Instalación
 
 1. Clonar el repositorio:
 
    ```bash
-   git clone https://github.com/ivan-grandee/Grup1_DAW2_PJ5_A01_GamingCenter.git
+   git clone https://github.com/ivan-grandee/Grup1_DAW2_PJ5_A01_GamingCenter_2.git
    ```
 
 2. Copiar el proyecto en el directorio del servidor web.
 
-3. Crear la base de datos e importar el archivo:
+3. Importar el archivo `sql/db_pj2_ampliem_gamingCenter.sql`. El script borra y vuelve a crear la base de datos `gaming_center_app` con los datos de prueba.
 
-   `sql/db_pj1_gamingCenter.sql`
-
-4. Configurar los datos de conexión a MySQL en el archivo [conf/conexion.php].
+4. Revisar los datos de conexión a MySQL en `config/conexion.php`.
 
 5. Iniciar Apache y MySQL.
 
 6. Acceder desde el navegador:
 
-   `http://localhost/[Grup1_DAW2_PJ5_A01_GamingCenter]/`
+   `http://localhost/Grup1_DAW2_PJ5_A01_GamingCenter_2/`
+
+Las imágenes que se suben desde la aplicación se guardan en `uploads/salas/`. La carpeta se crea sola la primera vez.
 
 ## 5. Base de datos
 
-La base de datos utilizada se llama **[nombre de la base de datos]**.
+La base de datos se llama **gaming_center_app**.
 
-### Tablas principales
+### Tablas
 
 | Tabla | Descripción |
 |---|---|
-| gamemasters | Usuarios que gestionan el establecimiento. |
-| sales | Salas disponibles en el Gaming Center. |
-| moduls | Módulos de juego pertenecientes a cada sala. |
-| ocupacions | Registro de las ocupaciones y liberaciones. |
+| personal | Usuarios del personal con su rol. |
+| salas | Salas del Gaming Center con su tipo y su imagen. |
+| modulos | Módulos de juego de cada sala. |
+| sitios_juego | Inventario de sitios de juego (PC, mandos, simuladores...) con su estado. |
+| modulos_sitios | Qué sitios tiene asignados cada módulo. Un sitio solo puede estar en un módulo. |
+| ocupaciones | Ocupaciones y reservas. El estado se calcula con las fechas de inicio y fin. |
 
 ### Datos de prueba
 
-El proyecto incluye datos de prueba para comprobar el funcionamiento de la aplicación:
-
-- [3] gamemasters.
-- [9] salas.
-- [37] módulos.
-- [4] ocupaciones históricas.
-
-El archivo SQL completo se encuentra en `sql/db_pj1_gamingCenter.sql`.
+- 6 usuarios del personal (uno o más de cada rol).
+- 9 salas, cada una con su imagen en `assets/salas/`.
+- 37 módulos.
+- 97 sitios de juego, algunos sin asignar y uno fuera de servicio.
+- 10 ocupaciones: finalizadas, en curso y reservadas. Las fechas son relativas al día en que se importa el SQL, así siempre hay ejemplos de cada estado.
 
 ## 6. Usuarios de prueba
 
-Para acceder a la aplicación se pueden utilizar los siguientes usuarios:
-
-| Usuario | Contraseña | Observaciones |
+| Usuario | Contraseña | Rol |
 |---|---|---|
-| esteban | qweQWE123 | Game Master |
-| carlos | qweQWE123 | Game Master |
-| javi | qweQWE123 | Game Master |
-| nil | qweQWE123 | Game Master |
-| ivan | qweQWE123 | Game Master |
+| ivan | qweQWE123 | Administrador |
+| esteban | qweQWE123 | Gamemaster |
+| carlos | qweQWE123 | Gamemaster |
+| laura | qweQWE123 | Gamemaster |
+| javi | qweQWE123 | Gerente |
+| nil | qweQWE123 | Mantenimiento |
 
 *Estas credenciales son únicamente para realizar pruebas del proyecto.*
 
 ## 7. Guía de uso
 
 ### 7.1 Inicio de sesión
-Para acceder a la aplicacion se debe usar un usuario game master y hacer login correcto
+Se entra con uno de los usuarios de prueba. Cada rol va directamente a su página: el administrador a Personal, el gamemaster y el gerente al estado de las salas, y mantenimiento a su página.
 
-### 7.2 Gestión de salas y módulos
-Para consultar las salas tenemos que fijarnos en la primera pantalla que nos sale al loguearnos donde nos apareceran todas las salas con sus respectivos módulos a demás de algo de informacion necesaria
+### 7.2 Administración
+Desde el menú del administrador se gestionan el personal, las salas, los módulos y los sitios de juego. Cada página tiene un formulario para añadir o modificar y un listado con filtros. Al modificar o eliminar se pide confirmación.
 
-### 7.3 Ocupar un módulo
-Para ocupar un modulo es tan sencillo como ir a la sala del modulo que se desea ocupar e introducir el numero de personas que lo ocuparán
+### 7.3 Estado de las salas, ocupar y liberar
+El gamemaster ve cada sala con su imagen y el estado de sus módulos. Para ocupar un módulo indica el número de jugadores y la hora de fin. Para liberarlo pulsa "Liberar módulo"; solo puede liberar sus propias ocupaciones.
 
-### 7.4 Liberar un módulo
-Para liberar un módulo hemos añadido el botón de liberar módulo en el que al darle se deja ese módulo libre para que otra gente lo pueda ocupar
+### 7.4 Reservas
+En "Reservas" el gamemaster elige el módulo, el día, la franja y los jugadores. En la tabla de debajo puede cancelar sus reservas.
 
-### 7.5 Histórico de ocupaciones
-Para el histórico hay otra pantalla en la que aparecen todos los registros de los modulos que se han ocupado y liberado, se pueden filtrar por sala y por módulo
+### 7.5 Inventario
+En "Inventario" el gamemaster filtra los sitios sin asignar, los añade a un módulo o los devuelve al inventario.
+
+### 7.6 Mantenimiento
+El personal de mantenimiento marca un sitio como averiado cuando no funciona (se retira de su módulo) y como reparado cuando vuelve a funcionar (vuelve al inventario libre).
+
+### 7.7 Histórico
+Todas las ocupaciones y reservas, con filtros que se pueden combinar y paginación.
+
 ## 8. Integrantes, roles y responsabilidades
 
 | Integrante | Rol | Tareas desarrolladas |
@@ -137,18 +157,16 @@ Para el histórico hay otra pantalla en la que aparecen todos los registros de l
 
 ## 9. Organización del trabajo y GitHub
 
-El desarrollo del proyecto se ha organizado mediante un repositorio compartido de GitHub.
-
-- **Repositorio:** https://github.com/ivan-grandee/Grup1_DAW2_PJ5_A01_GamingCenter.git.
-- **Ramas utilizadas:** Cada uno ha tenido una rama con su nombre en la que ha ido subiendo lo que ha hecho diariamente.
+- **Repositorio:** https://github.com/ivan-grandee/Grup1_DAW2_PJ5_A01_GamingCenter_2.git
 - **Planificación:** Diagrama de Gantt.
 - **Seguimiento:** Reuniones diarias (*Daily Meetings*).
 
 ## 10. Documentación adicional
 
-- **Diagrama Gantt:** [Gantt/Gantt_Gaming_Center.xlsx].
-- **Mockup:** DiseñoFigma.filg.
-- **Base de datos:** `sql/db_pj1_gamingCenter.sql`.
+- **Diagrama Gantt:** `Gantt/Gantt_Gaming_Center.xlsx`.
+- **Mockup:** `DiseñoFigma.fig`.
+- **Distribución de salas:** `salas.md` y `distribución gaming center.webp`.
+- **Base de datos:** `sql/db_pj2_ampliem_gamingCenter.sql`.
 
 ---
 
