@@ -8,6 +8,8 @@ $enlaces = array();
 if ($rolActual === 'admin') {
     $enlaces['personal.php'] = 'Personal';
     $enlaces['salas.php'] = 'Salas';
+    $enlaces['modulos.php'] = 'Módulos';
+    $enlaces['sitios.php'] = 'Sitios de juego';
     $enlaces['historico.php'] = 'Histórico';
 } elseif ($rolActual === 'gamemaster') {
     $enlaces['bienvenida.php'] = 'Estado de las salas';

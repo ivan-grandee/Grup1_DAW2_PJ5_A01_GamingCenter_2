@@ -117,15 +117,15 @@ INSERT INTO personal (nom, cognom, username, password, rol) VALUES
 
 -- Salas
 INSERT INTO salas (nom, foto_sala_ruta, tipus) VALUES
-    ('Sala Pikachu', NULL, 'PC Standard'),
-    ('Sala Bulbasaur', NULL, 'PC Standard'),
-    ('Sala Charmander', NULL, 'PC Standard'),
-    ('Sala Squirtle', NULL, 'PC Standard'),
-    ('Sala Gengar', NULL, 'Simuladores/Consolas'),
-    ('Sala Eevee', NULL, 'Simuladores/Consolas'),
-    ('Sala Snorlax', NULL, 'Simuladores/Consolas'),
-    ('Sala Mewtwo', NULL, 'VIP'),
-    ('Sala Rayquaza', NULL, 'VIP');
+    ('Sala Pikachu', 'assets/salas/pikachu.png', 'PC Standard'),
+    ('Sala Bulbasaur', 'assets/salas/bulbasaur.png', 'PC Standard'),
+    ('Sala Charmander', 'assets/salas/charmander.png', 'PC Standard'),
+    ('Sala Squirtle', 'assets/salas/squirtle.png', 'PC Standard'),
+    ('Sala Gengar', 'assets/salas/gengar.png', 'Simuladores/Consolas'),
+    ('Sala Eevee', 'assets/salas/eevee.png', 'Simuladores/Consolas'),
+    ('Sala Snorlax', 'assets/salas/snorlax.png', 'Simuladores/Consolas'),
+    ('Sala Mewtwo', 'assets/salas/mewtwo.png', 'VIP'),
+    ('Sala Rayquaza', 'assets/salas/rayquaza.png', 'VIP');
 
 -- Módulos (la capacidad se calcula contando sus sitios asignados)
 INSERT INTO modulos (sala_id, nom, tipus) VALUES
