@@ -133,15 +133,15 @@ $reservas = $stmt->fetchAll();
                 <tbody>
                     <?php foreach ($reservas as $reserva) { ?>
                         <tr>
-                            <td><?php echo escapar($reserva['sala']); ?></td>
-                            <td><?php echo escapar($reserva['modulo']); ?></td>
-                            <td><?php echo escapar($reserva['tipus']); ?></td>
-                            <td><?php echo escapar($reserva['num_jugadors']); ?></td>
-                            <td><?php echo escapar($reserva['personal_nombre']); ?></td>
-                            <td><?php echo escapar($reserva['data_inici']); ?></td>
-                            <td><?php echo escapar($reserva['data_fi']); ?></td>
-                            <td><?php echo escapar($reserva['estado']); ?></td>
-                            <td>
+                            <td data-label="Sala"><?php echo escapar($reserva['sala']); ?></td>
+                            <td data-label="Módulo"><?php echo escapar($reserva['modulo']); ?></td>
+                            <td data-label="Tipo"><?php echo escapar($reserva['tipus']); ?></td>
+                            <td data-label="Jugadores"><?php echo escapar($reserva['num_jugadors']); ?></td>
+                            <td data-label="Gamemaster"><?php echo escapar($reserva['personal_nombre']); ?></td>
+                            <td data-label="Inicio"><?php echo escapar($reserva['data_inici']); ?></td>
+                            <td data-label="Fin"><?php echo escapar($reserva['data_fi']); ?></td>
+                            <td data-label="Estado"><?php echo escapar($reserva['estado']); ?></td>
+                            <td class="actions" data-label="Acciones">
                                 <!-- Solo el gamemaster que la creó puede cancelar su reserva o liberar su ocupación en curso -->
                                 <?php $esPropia = (int) $reserva['personal_id'] === (int) $_SESSION['personal_id']; ?>
                                 <?php if ($esPropia && $reserva['estado'] === 'Reservado') { ?>

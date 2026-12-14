@@ -191,17 +191,17 @@ $hayFiltros = count($condiciones) > 0;
                 <tbody>
                     <?php foreach ($salas as $sala) { ?>
                         <tr>
-                            <td>
+                            <td data-label="Imagen">
                                 <?php if ($sala['foto_sala_ruta'] !== null) { ?>
                                     <img class="miniatura-sala" src="../<?php echo escapar($sala['foto_sala_ruta']); ?>" alt="Imagen de <?php echo escapar($sala['nom']); ?>">
                                 <?php } else { ?>
                                     Sin imagen
                                 <?php } ?>
                             </td>
-                            <td><?php echo escapar($sala['nom']); ?></td>
-                            <td><?php echo escapar($sala['tipus']); ?></td>
-                            <td><?php echo escapar($sala['modulos']); ?></td>
-                            <td class="actions">
+                            <td data-label="Nombre"><?php echo escapar($sala['nom']); ?></td>
+                            <td data-label="Tipo"><?php echo escapar($sala['tipus']); ?></td>
+                            <td data-label="Módulos"><?php echo escapar($sala['modulos']); ?></td>
+                            <td data-label="Acciones" class="actions">
                                 <a class="button-link button-secondary" href="salas.php?editar=<?php echo escapar($sala['id']); ?>">Modificar</a>
                                 <!-- form-confirmar: js/confirmaciones.js pide confirmación con SweetAlert antes de eliminar -->
                                 <form class="inline-form form-confirmar" action="../procesos/proc_sala.php" method="post"

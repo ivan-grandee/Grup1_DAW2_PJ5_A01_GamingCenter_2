@@ -190,12 +190,12 @@ $salaFormulario = $esEdicion ? (int) $moduloEditar['sala_id'] : ($filtroSala !==
                 <tbody>
                     <?php foreach ($modulos as $modulo) { ?>
                         <tr>
-                            <td><?php echo escapar($modulo['sala_nom']); ?></td>
-                            <td><?php echo escapar($modulo['nom']); ?></td>
-                            <td><?php echo escapar($modulo['tipus']); ?></td>
-                            <td><?php echo escapar($modulo['capacidad']); ?></td>
-                            <td><?php echo $modulo['sitios'] !== null ? escapar($modulo['sitios']) : 'Ninguno'; ?></td>
-                            <td class="actions">
+                            <td data-label="Sala"><?php echo escapar($modulo['sala_nom']); ?></td>
+                            <td data-label="Módulo"><?php echo escapar($modulo['nom']); ?></td>
+                            <td data-label="Tipo"><?php echo escapar($modulo['tipus']); ?></td>
+                            <td data-label="Capacidad"><?php echo escapar($modulo['capacidad']); ?></td>
+                            <td data-label="Sitios asignados"><?php echo $modulo['sitios'] !== null ? escapar($modulo['sitios']) : 'Ninguno'; ?></td>
+                            <td data-label="Acciones" class="actions">
                                 <a class="button-link button-secondary" href="modulos.php?editar=<?php echo escapar($modulo['id']); ?>">Modificar</a>
                                 <form class="inline-form form-confirmar" action="../procesos/proc_modulo.php" method="post"
                                       data-confirmar="Se eliminará el módulo <?php echo escapar($modulo['nom']); ?> de la <?php echo escapar($modulo['sala_nom']); ?>. Sus sitios de juego volverán al inventario sin asignar.">

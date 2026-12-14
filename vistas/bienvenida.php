@@ -137,11 +137,11 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                         ?>
 
                         <tr>
-                            <td><?php echo escapar($modulo['nom']); ?></td>
-                            <td><?php echo escapar($modulo['tipus']); ?></td>
-                            <td><?php echo escapar($modulo['capacitat']); ?></td>
+                            <td data-label="Módulo"><?php echo escapar($modulo['nom']); ?></td>
+                            <td data-label="Tipo"><?php echo escapar($modulo['tipus']); ?></td>
+                            <td data-label="Capacidad"><?php echo escapar($modulo['capacitat']); ?></td>
 
-                            <td>
+                            <td data-label="Estado">
                                 <?php if ($ocupacion) { ?>
                                     <span class="estado estado-ocupado">Ocupado</span>
                                     por <?php echo escapar($ocupacion['personal_nombre']); ?> (<?php echo escapar($ocupacion['num_jugadors']); ?> jugadores) hasta las <?php echo escapar(date('H:i', strtotime($ocupacion['data_fi']))); ?>
@@ -155,7 +155,7 @@ if (isset($_GET['ok']) && $_GET['ok'] === 'ocupado') {
                             </td>
 
                             <?php if ($puedeGestionar) { ?>
-                            <td>
+                            <td class="actions" data-label="Acción">
                                 <?php if ($ocupacion) { ?>
                                     <?php if ((int) $ocupacion['personal_id'] === (int) $_SESSION['personal_id']) { ?>
                                         <form class="form-confirmar" action="../procesos/liberar.php" method="post"

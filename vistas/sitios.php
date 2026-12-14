@@ -244,12 +244,12 @@ $hayFiltros = count($condiciones) > 0;
                 <tbody>
                     <?php foreach ($sitios as $sitio) { ?>
                         <tr>
-                            <td><?php echo escapar($sitio['nom']); ?></td>
-                            <td><?php echo escapar($sitio['tipus']); ?></td>
-                            <td><?php echo escapar($sitio['estado']); ?></td>
-                            <td><?php echo $sitio['sala_nom'] !== null ? escapar($sitio['sala_nom']) : '-'; ?></td>
-                            <td><?php echo $sitio['modulo_nom'] !== null ? escapar($sitio['modulo_nom']) : 'Sin asignar'; ?></td>
-                            <td class="actions">
+                            <td data-label="Nombre"><?php echo escapar($sitio['nom']); ?></td>
+                            <td data-label="Tipo"><?php echo escapar($sitio['tipus']); ?></td>
+                            <td data-label="Estado"><?php echo escapar($sitio['estado']); ?></td>
+                            <td data-label="Sala"><?php echo $sitio['sala_nom'] !== null ? escapar($sitio['sala_nom']) : '-'; ?></td>
+                            <td data-label="Módulo"><?php echo $sitio['modulo_nom'] !== null ? escapar($sitio['modulo_nom']) : 'Sin asignar'; ?></td>
+                            <td data-label="Acciones" class="actions">
                                 <?php if ($esAdmin) { ?>
                                     <a class="button-link button-secondary" href="sitios.php?editar=<?php echo escapar($sitio['id']); ?>">Modificar</a>
                                     <form class="inline-form form-confirmar" action="../procesos/proc_sitio.php" method="post"

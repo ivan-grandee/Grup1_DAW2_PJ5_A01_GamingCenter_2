@@ -30,11 +30,11 @@ if (isset($_GET['error']) && $_GET['error'] === 'campos') {
 
 <form id="form-login" action="../procesos/login.php" method="post" novalidate>
     <label for="username">Usuario:</label>
-    <input type="text" id="username" name="username" required>
+    <input type="text" id="username" name="username">
     <span id="error-username" role="alert"></span>
 
     <label for="password">Contraseña:</label>
-    <input type="password" id="password" name="password" required>
+    <input type="password" id="password" name="password">
     <span id="error-password" role="alert"></span>
 
     <?php if ($mensaje !== '') { ?>

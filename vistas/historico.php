@@ -236,14 +236,14 @@ $clasesEstado = array('Reservado' => 'estado-reservado', 'Ocupado' => 'estado-oc
                 <tbody>
                     <?php foreach ($ocupaciones as $ocupacion) { ?>
                         <tr>
-                            <td><?php echo escapar($ocupacion['sala_nom']); ?></td>
-                            <td><?php echo escapar($ocupacion['modul_nom']); ?></td>
-                            <td><?php echo escapar($ocupacion['tipus']); ?></td>
-                            <td><?php echo escapar($ocupacion['num_jugadors']); ?></td>
-                            <td><?php echo escapar($ocupacion['personal_nombre']); ?></td>
-                            <td><?php echo escapar(date('d/m/Y H:i', strtotime($ocupacion['data_inici']))); ?></td>
-                            <td><?php echo escapar(date('d/m/Y H:i', strtotime($ocupacion['data_fi']))); ?></td>
-                            <td><span class="estado <?php echo escapar($clasesEstado[$ocupacion['estado']]); ?>"><?php echo escapar($ocupacion['estado']); ?></span></td>
+                            <td data-label="Sala"><?php echo escapar($ocupacion['sala_nom']); ?></td>
+                            <td data-label="Módulo"><?php echo escapar($ocupacion['modul_nom']); ?></td>
+                            <td data-label="Tipo"><?php echo escapar($ocupacion['tipus']); ?></td>
+                            <td data-label="Jugadores"><?php echo escapar($ocupacion['num_jugadors']); ?></td>
+                            <td data-label="Gamemaster"><?php echo escapar($ocupacion['personal_nombre']); ?></td>
+                            <td data-label="Inicio"><?php echo escapar(date('d/m/Y H:i', strtotime($ocupacion['data_inici']))); ?></td>
+                            <td data-label="Fin"><?php echo escapar(date('d/m/Y H:i', strtotime($ocupacion['data_fi']))); ?></td>
+                            <td data-label="Estado"><span class="estado <?php echo escapar($clasesEstado[$ocupacion['estado']]); ?>"><?php echo escapar($ocupacion['estado']); ?></span></td>
                         </tr>
                     <?php } ?>
                     <?php if (count($ocupaciones) === 0) { ?>

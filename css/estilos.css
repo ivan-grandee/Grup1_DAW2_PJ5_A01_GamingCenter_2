@@ -383,7 +383,7 @@ td form {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    /* Ancho mínimo: en el móvil la tabla se desplaza en horizontal en lugar de aplastar el formulario. */
+    /* Ancho mínimo para que el formulario no se aplaste en su columna (en el móvil se quita, porque la fila es una tarjeta). */
     min-width: 300px;
 }
 
@@ -549,7 +549,7 @@ body > h2 {
 }
 
 /* Adaptamos el diseño a dispositivos móviles cuando la pantalla tiene un ancho de 700 píxeles o menos.
-   Modificamos la distribución de la cabecera y del menú, y permitimos desplazamiento horizontal en las secciones y tablas que tengan contenido demasiado ancho. */
+   Modificamos la distribución de la cabecera y del menú, y convertimos cada fila de las tablas en una tarjeta para que nada se salga de la pantalla. */
 @media (max-width: 700px) {
     header {
         grid-template-columns: 1fr;
@@ -568,13 +568,83 @@ body > h2 {
         text-align: center;
     }
 
-    section {
-        overflow-x: auto;
+    /* Tablas en forma de tarjetas: sin desplazamiento horizontal, cada fila es un bloque y cada celda una línea. */
+    .table-wrap {
+        overflow-x: visible;
     }
 
-    body > table {
+    table, tbody, tr, td {
         display: block;
-        overflow-x: auto;
+        width: 100%;
+    }
+
+    /* La cabecera no se ve: el nombre de cada columna lo muestra la propia celda con su data-label */
+    thead {
+        display: none;
+    }
+
+    tbody tr {
+        margin-bottom: 12px;
+        border: 1px solid var(--linea);
+        border-radius: 8px;
+        background: var(--papel);
+    }
+
+    tbody tr:hover {
+        background: var(--papel);
+    }
+
+    td, body > table td {
+        padding: 8px 12px;
+        overflow-wrap: anywhere;
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 1px solid var(--linea);
+    }
+
+    tbody tr td:last-child {
+        border-bottom: 0;
+    }
+
+    /* Nombre de la columna a la izquierda y el valor a la derecha, con el mismo estilo que tenía la cabecera */
+    td[data-label], body > table td[data-label] {
+        position: relative;
+        padding-left: 112px;
+    }
+
+    td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        width: 92px;
+        color: var(--gris);
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        font-weight: normal;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    /* Los formularios dentro de las celdas ocupan el ancho de la tarjeta y sus campos pasan de línea si no caben */
+    td form, .form-ocupacion {
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+
+    /* En las celdas de acciones los botones y formularios necesitan todo el ancho: el nombre de la columna va encima */
+    td.actions[data-label], body > table td.actions[data-label] {
+        padding-left: 12px;
+    }
+
+    td.actions[data-label]::before {
+        position: static;
+        width: 100%;
+    }
+
+    td select {
+        max-width: 100%;
     }
 }
 

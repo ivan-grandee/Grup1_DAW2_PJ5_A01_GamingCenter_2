@@ -200,11 +200,11 @@ $esEdicion = $personaEditar !== false && $personaEditar !== null;
                 <tbody>
                     <?php foreach ($personal as $persona) { ?>
                         <tr>
-                            <td><?php echo escapar($persona['nom']); ?></td>
-                            <td><?php echo escapar($persona['cognom']); ?></td>
-                            <td><?php echo escapar($persona['username']); ?></td>
-                            <td><?php echo escapar($roles[$persona['rol']] ?? $persona['rol']); ?></td>
-                            <td class="actions">
+                            <td data-label="Nombre"><?php echo escapar($persona['nom']); ?></td>
+                            <td data-label="Apellidos"><?php echo escapar($persona['cognom']); ?></td>
+                            <td data-label="Usuario"><?php echo escapar($persona['username']); ?></td>
+                            <td data-label="Rol"><?php echo escapar($roles[$persona['rol']] ?? $persona['rol']); ?></td>
+                            <td data-label="Acciones" class="actions">
                                 <a class="button-link button-secondary" href="personal.php?editar=<?php echo escapar($persona['id']); ?>">Modificar</a>
                                 <?php
                                 $esUsuarioActual = (int) $persona['id'] === (int) $_SESSION['personal_id'];

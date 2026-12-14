@@ -16,8 +16,6 @@ function redirigirSalas($resultado)
 }
 
 // Mueve la imagen subida a uploads/salas/ con un nombre NUEVO y ÚNICO y devuelve su ruta.
-// Aquí está la "magia": el nombre original del archivo no se usa nunca, así dos imágenes
-// que se llamen igual en el ordenador del administrador nunca se pisan en el servidor.
 function guardarImagenSala($archivo)
 {
     $extension = obtenerExtensionImagen($archivo['tmp_name']);

@@ -4,8 +4,6 @@
 -- =====================================================================
 DROP DATABASE IF EXISTS gaming_center_app;
 CREATE DATABASE gaming_center_app
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
 USE gaming_center_app;
 
 
