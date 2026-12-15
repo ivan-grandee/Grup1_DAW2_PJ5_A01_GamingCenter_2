@@ -118,7 +118,7 @@ $esEdicion = $personaEditar !== false && $personaEditar !== null;
             <?php } ?>
             <div class="form-field">
                 <label for="nom">Nombre</label>
-                <input type="text" id="nom" name="nom" maxlength="50" value="<?php echo $esEdicion ? escapar($personaEditar['nom']) : ''; ?>" required>
+                <input type="text" id="nom" name="nom" maxlength="50" value="<?php echo $esEdicion ? escapar($personaEditar['nom']) : ''; ?>" >
             </div>
             <div class="form-field">
                 <label for="cognom">Apellidos</label>
@@ -126,7 +126,7 @@ $esEdicion = $personaEditar !== false && $personaEditar !== null;
             </div>
             <div class="form-field">
                 <label for="username">Usuario</label>
-                <input type="text" id="username" name="username" maxlength="30" autocomplete="off" value="<?php echo $esEdicion ? escapar($personaEditar['username']) : ''; ?>" required>
+                <input type="text" id="username" name="username" maxlength="30" autocomplete="off" value="<?php echo $esEdicion ? escapar($personaEditar['username']) : ''; ?>" >
             </div>
             <div class="form-field">
                 <label for="password">Contraseña</label>

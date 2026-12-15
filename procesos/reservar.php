@@ -17,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // aqui estan todas las variables
+$id_ocupacion = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
 $moduloId = $_POST['modulo_id'] ?? '';
 $numJugadores = $_POST['num_jugadores'] ?? '';
 $fecha = $_POST['fecha'] ?? '';
@@ -64,6 +65,30 @@ if (validarDatosOcupacion($moduloId, $numJugadores, $modulo['capacitat']) !== ''
     redirigirReservas('error=jugadores');
 }
 
+
+
+$sql = "SELECT count(id) FROM ocupaciones";
+$stmt = $conn->prepare($sql);
+$stmt->execute();
+$ocupaciones = (int) $stmt->fetch();
+
+
+if($id_ocupacion < $ocupaciones){
+      // 5. Modificar la ocupación existente
+    $sql = 'UPDATE ocupaciones 
+            SET modulo_id = :modulo_id, num_jugadors = :num_jugadors, data_inici = :inicio, data_fi = :fin
+            WHERE id = :id_ocupacion';
+    $stmt = $conn->prepare($sql);
+    $stmt->bindParam(':id_ocupacion', $id_ocupacion, PDO::PARAM_INT);
+    $stmt->bindParam(':modulo_id', $moduloId, PDO::PARAM_INT);
+    $stmt->bindParam(':num_jugadors', $numJugadores, PDO::PARAM_INT);
+    $stmt->bindParam(':inicio', $inicio);
+    $stmt->bindParam(':fin', $fin);
+    $stmt->execute();
+
+    redirigirReservas('ok=modificado');
+}
+
 // 4. La franja no puede solaparse con ninguna ocupación o reserva del módulo.
 // Dos franjas se solapan si una empieza antes de que acabe la otra y acaba después de que empiece la otra.
 $sql = 'SELECT id FROM ocupaciones
@@ -78,9 +103,9 @@ $stmt->execute();
 
 if ($stmt->fetch()) {
     redirigirReservas('error=ocupado');
-}
+} 
 
-// 5. Guardar la reserva: es una ocupación con fecha de inicio futura
+// 6. Guardar la reserva: es una ocupación con fecha de inicio futura
 $personalId = $_SESSION['personal_id'];
 $personalNombre = $_SESSION['nombre'];
 
@@ -96,3 +121,4 @@ $stmt->bindParam(':fin', $fin);
 $stmt->execute();
 
 redirigirReservas('ok=reservado');
+

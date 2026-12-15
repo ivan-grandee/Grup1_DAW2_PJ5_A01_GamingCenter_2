@@ -31,6 +31,14 @@ if (isset($_GET['ok']) && is_string($_GET['ok']) && isset($mensajes[$_GET['ok']]
     $tipoMensaje = 'alert';
 }
 
+$reservaEditar = null;
+$editarId = filter_var($_GET['editar'] ?? null, FILTER_VALIDATE_INT);
+if ($editarId && $editarId > 0) {
+    $stmt = $conn->prepare('SELECT id, num_jugadors, data_inici, data_fi FROM ocupaciones WHERE id = :id');
+    $stmt->execute(array(':id' => $editarId));
+    $reservaEditar = $stmt->fetch();
+}
+
 // Módulos para el desplegable, agrupados por sala y con su capacidad (sitios operativos)
 $sql = "SELECT m.id, m.nom, m.tipus, s.nom AS sala_nom, COUNT(sj.id) AS capacitat
         FROM modulos m
@@ -57,6 +65,7 @@ $sql = "SELECT o.id, s.nom AS sala, m.nom AS modulo, m.tipus,
         ORDER BY o.data_inici DESC";
 $stmt = $conn->query($sql);
 $reservas = $stmt->fetchAll();
+$esEdicion = $reservaEditar !== false && $reservaEditar !== null;
 
 ?>
 <!DOCTYPE html>
@@ -75,8 +84,12 @@ $reservas = $stmt->fetchAll();
     <?php } ?>
 
     <section class="admin-section">
-        <h2>Nueva reserva</h2>
+        <h2><?php echo $esEdicion ? 'Modificar reserva' : 'Nueva reserva'; ?></h2>
         <form id="form-reserva" class="admin-form" action="../procesos/reservar.php" method="post" novalidate>
+            <input type="hidden" name="accion" value="<?php echo $esEdicion ? 'actualizar' : 'crear'; ?>">
+            <?php if ($esEdicion) { ?>
+                <input type="hidden" name="id" value="<?php echo escapar($reservaEditar['id']); ?>">
+            <?php } ?>
             <div class="form-field">
                 <label for="modulo_id">Módulo</label>
                 <select id="modulo_id" name="modulo_id" required>
@@ -92,22 +105,25 @@ $reservas = $stmt->fetchAll();
             </div>
             <div class="form-field">
                 <label for="num_jugadores">Jugadores</label>
-                <input type="number" id="num_jugadores" name="num_jugadores" min="1" required>
+                <input type="number" id="num_jugadores" name="num_jugadores" min="1" value="<?php echo $esEdicion ? escapar($reservaEditar['num_jugadors']) : ''; ?>">
             </div>
             <div class="form-field">
                 <label for="fecha">Día</label>
-                <input type="date" id="fecha" name="fecha" min="<?php echo escapar(date('Y-m-d')); ?>" required>
+                <input type="date" id="fecha" name="fecha" min="<?php echo escapar(date('Y-m-d')); ?>" >
             </div>
             <div class="form-field">
                 <label for="hora_inicio">Desde</label>
-                <input type="time" id="hora_inicio" name="hora_inicio" required>
+                <input type="time" id="hora_inicio" name="hora_inicio" value="<?php echo $esEdicion ? escapar($reservaEditar['data_inici']) : ''; ?>">
             </div>
             <div class="form-field">
                 <label for="hora_fin">Hasta</label>
-                <input type="time" id="hora_fin" name="hora_fin" required>
+                <input type="time" id="hora_fin" name="hora_fin" value="<?php echo $esEdicion ? escapar($reservaEditar['data_fi']) : ''; ?>">
             </div>
             <div class="form-actions">
-                <button type="submit">Reservar</button>
+                <button type="submit"><?php echo $esEdicion ? 'Guardar cambios' : 'Añadir reserva'; ?></button>
+                <?php if ($esEdicion) { ?>
+                    <a class="button-link button-secondary" href="reservas.php">Cancelar</a>
+                <?php } ?>
             </div>
         </form>
     </section>
@@ -152,6 +168,7 @@ $reservas = $stmt->fetchAll();
                                         <input type="hidden" name="volver" value="reservas">
                                         <button class="button-danger" type="submit">Cancelar</button>
                                     </form>
+                                    <a class="button-link button-secondary" href="reservas.php?editar=<?php echo escapar($reserva['id']); ?>">Modificar</a>
                                 <?php } elseif ($esPropia && $reserva['estado'] === 'Ocupado') { ?>
                                     <form class="inline-form form-confirmar" action="../procesos/liberar.php" method="post"
                                           data-titulo="¿Liberar el módulo?" data-boton="Sí, liberar"
@@ -161,7 +178,7 @@ $reservas = $stmt->fetchAll();
                                         <button class="button-danger" type="submit">Liberar</button>
                                     </form>
                                 <?php } else { ?>
-                                    -
+                                -
                                 <?php } ?>
                             </td>
                         </tr>
